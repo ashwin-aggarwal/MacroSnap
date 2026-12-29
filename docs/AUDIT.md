@@ -1,7 +1,7 @@
 # Feature audit, 2026-12-29
 
 Compared with the original MacroSnap request.
-"Tested" means it ran in an automated test or a real browser on the development computer, with the pretend AI provider. Nothing has been tested on a live site, because none exists yet.
+"Tested" means it ran in an automated test or a real browser on the development computer, with the pretend AI provider, unless it is listed under "Tested on the live site".
 
 ## Implemented and tested
 
@@ -20,17 +20,24 @@ Compared with the original MacroSnap request.
 | Onboarding | Every step |
 | Screens | Dashboard, journal, log, insights, settings and saved foods at phone and desktop widths, light and dark |
 
+## Tested on the live site
+
+- Owner sign-in, closed pages for strangers, public sign-up refused, private photo storage
+- A typed meal and an iPhone-format (HEIC) photo estimated by Anthropic Claude Haiku 5.5, about $0.0005 each
+- Meals saved in the hosted database and visible from a second browser session
+- Every main page at phone and desktop widths, using a phone-sized browser and not a real iPhone
+
 ## Implemented, not tested
 
 | Feature | Why |
 |---|---|
-| Real photo estimates from Anthropic, OpenAI, Gemini, custom or Ollama models | Needs a key or a server. Response handling is unit tested; estimate accuracy is unknown |
+| Accuracy on real plates of food | Only one simple photo was tried |
+| OpenAI, Gemini, custom and Ollama models | Needs a key or a server. Response handling is unit tested |
 | Cloud-written summaries | Needs a key |
-| Camera, voice notes and Add to Home Screen on an iPhone | Needs the live site and a phone |
-| The Shortcut built on an iPhone | Needs the live site and a phone |
+| Camera, voice notes and Add to Home Screen on an iPhone | Needs a phone |
+| The Shortcut built on an iPhone | Needs a phone |
 | Email sign-in link | Not clicked through from a real email |
-| The deploy script past its login check | Needs the Supabase and Vercel logins |
-| Daily cleanup running on schedule | Access control is tested; the schedule needs Vercel |
+| Daily cleanup running on schedule | It ran when called directly on the live site; the scheduled run has not happened yet |
 | The 705 MB in-browser model | Only the smaller model was run |
 
 ## Partly implemented
@@ -44,7 +51,6 @@ Compared with the original MacroSnap request.
 
 ## Missing
 
-- A live site.
 - Notifications. The request made these optional, and no control for them is shown.
 
 ## Known risks

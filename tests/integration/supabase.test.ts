@@ -175,4 +175,12 @@ describe.skipIf(!service)("local Supabase integration", () => {
     expect(await revision()).toBeGreaterThan(before);
     expect((await summary()).text).not.toBe(first.text);
   });
+
+  it("gives signed-out visitors no table access and keeps server tables private", async () => {
+    const visitor = client(anon);
+    for (const table of ["meals", "profiles", "nutrients", "food_references"] as const) expect((await visitor.from(table).select("*").limit(1)).error?.code).toBe("42501");
+    for (const table of ["idempotency_records", "rate_limits"] as const) expect((await tester.from(table).select("*").limit(1)).error?.code).toBe("42501");
+    expect((await tester.from("nutrients").select("key").limit(1)).data).toHaveLength(1);
+    expect((await tester.from("inference_records").delete().eq("user_id", testerId)).error?.code).toBe("42501");
+  });
 });

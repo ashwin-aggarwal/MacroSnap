@@ -5,6 +5,9 @@
  *
  *   npm run deploy              do everything
  *   npm run deploy -- --check   only check that the tools and logins are ready
+ *   npm run deploy -- --project-ref <ref> --email <email> --yes
+ *                               use an existing Supabase project and ask nothing except
+ *                               the password, in a Mac pop-up (AI key from the Keychain)
  *
  * Secrets go straight from the hidden prompt (or Supabase) to Vercel's encrypted
  * settings. They are never printed or written into this folder.
@@ -16,6 +19,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
+import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
 const NAME = "macrosnap";
@@ -64,7 +68,17 @@ async function askHidden(q) {
   process.stdout.write("\n");
   return value;
 }
-const yes = async (q) => /^y(es)?$/i.test(await ask(`${q} (yes/no)`, "no"));
+const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
+const PROJECT_REF = option("--project-ref");
+const UNATTENDED = process.argv.includes("--yes");
+
+/** Mac pop-up with hidden typing. The value goes to this script only. */
+function askPopup(text) {
+  const r = run(["osascript"], ["-e", `display dialog ${JSON.stringify(text)} default answer "" with hidden answer with title "MacroSnap" buttons {"Cancel", "OK"} default button "OK"`, "-e", "text returned of result"]);
+  if (!r.ok) throw new Error("Stopped: the password window was closed.");
+  return r.out.replace(/\n$/, "");
+}
+const yes = async (q) => UNATTENDED || /^y(es)?$/i.test(await ask(`${q} (yes/no)`, "no"));
 
 function checkLogins() {
   const supabase = run(SUPABASE, ["projects", "list", "--output-format", "json"]);
@@ -75,9 +89,11 @@ function checkLogins() {
 }
 
 async function supabaseProject() {
-  const find = () => list(json(run(SUPABASE, ["projects", "list", "--output-format", "json"]), "Listing Supabase projects"), "projects").find((p) => p.name === NAME);
+  const find = () => list(json(run(SUPABASE, ["projects", "list", "--output-format", "json"]), "Listing Supabase projects"), "projects").find((p) => (PROJECT_REF ? (p.ref ?? p.id) === PROJECT_REF : p.name === NAME));
   let project = find();
-  if (project) {
+  if (PROJECT_REF) {
+    if (!project) throw new Error("That Supabase project is not visible to this login.");
+  } else if (project) {
     if (!(await yes(`Use the existing Supabase project "${NAME}"?`))) throw new Error("Stopped at your request.");
   } else {
     const orgs = list(json(run(SUPABASE, ["orgs", "list", "--output-format", "json"]), "Listing Supabase organizations"), "organizations");
@@ -123,7 +139,7 @@ function pushAuthSettings(ref, appUrl) {
   try {
     mkdirSync(join(dir, "supabase"));
     writeFileSync(join(dir, "supabase/config.jsonc"), JSON.stringify({ auth: { site_url: appUrl, additional_redirect_urls: [`${appUrl}/auth/callback`], enable_signup: false, enable_anonymous_sign_ins: false, minimum_password_length: 10 } }));
-    return run(SUPABASE, ["--workdir", dir, "config", "push", `--remote=${ref}`], { show: true }).ok;
+    return run(SUPABASE, ["--workdir", dir, "config", "push", `--remote=${ref}`, ...(UNATTENDED ? ["--yes"] : [])], { show: true }).ok;
   } finally {
     rmSync(dir, { recursive: true });
   }
@@ -154,6 +170,14 @@ async function verify(appUrl, keys, cronSecret, email, password) {
     "Journal is closed to strangers": async () => (await get("/journal")).status === 307 && (await get("/api/meals")).status === 401,
     "Daily cleanup rejects strangers and accepts Vercel": async () => (await get("/api/cron/daily")).status === 401 && (await get("/api/cron/daily", { headers: { authorization: `Bearer ${cronSecret}` } })).ok,
     "Your account can sign in": async () => !(await createClient(keys.url, keys.anon, { auth: { persistSession: false } }).auth.signInWithPassword({ email, password })).error,
+    "Your pages open once signed in": async () => {
+      const jar = [];
+      const ssr = createServerClient(keys.url, keys.anon, { cookies: { getAll: () => jar, setAll: (all) => jar.splice(0, jar.length, ...all.filter((c) => c.value)) } });
+      if ((await ssr.auth.signInWithPassword({ email, password })).error) return false;
+      const cookie = jar.map((c) => `${c.name}=${c.value}`).join("; ");
+      const pages = await Promise.all(["/setup", "/api/meals", "/onboarding", "/api/diagnostics"].map((path) => get(path, { headers: { cookie } })));
+      return pages.every((r) => r.status < 400 && !r.headers.get("location")?.includes("/login"));
+    },
     "Photo storage is private": async () => (await createClient(keys.url, keys.service, { auth: { persistSession: false } }).storage.getBucket("meal-photos")).data?.public === false,
   };
   let ok = true;
@@ -177,14 +201,14 @@ async function main() {
   console.log("\n1. Database");
   const ref = await supabaseProject();
   if (!(await yes("Set up the MacroSnap tables in that project?"))) throw new Error("Stopped at your request.");
-  const db = run(["security"], ["find-generic-password", "-a", NAME, "-s", "macrosnap-supabase-db", "-w"]).out.trim() || (await askHidden("Database password for this project"));
-  must(run(SUPABASE, ["db", "push", `--remote=${ref}`, "--yes"], { env: { SUPABASE_DB_PASSWORD: db } }), "Setting up the tables");
+  const db = run(["security"], ["find-generic-password", "-a", NAME, "-s", "macrosnap-supabase-db", "-w"]).out.trim() || (UNATTENDED ? "" : await askHidden("Database password, or Enter to use your Supabase login"));
+  must(run(SUPABASE, ["db", "push", `--remote=${ref}`, "--yes"], { env: db ? { SUPABASE_DB_PASSWORD: db } : {} }), "Setting up the tables");
   const keys = supabaseKeys(ref);
   console.log("  ✓ Tables ready");
 
   console.log("\n2. Your account");
-  const email = (await ask("Email you will sign in with?")).toLowerCase();
-  const password = await askHidden("Password, 10 characters or more");
+  const email = (option("--email") ?? (await ask("Email you will sign in with?"))).toLowerCase();
+  const password = UNATTENDED ? askPopup("Choose the password you will use to sign in to MacroSnap (10 characters or more).") : await askHidden("Password, 10 characters or more");
   if (!email.includes("@") || password.length < 10) throw new Error("An email and a password of at least 10 characters are needed.");
   const admin = createClient(keys.url, keys.service, { auth: { persistSession: false } });
   const { data, error: listError } = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -196,10 +220,12 @@ async function main() {
   console.log("  ✓ Account ready");
 
   console.log("\n3. AI for reading photos");
-  const provider = await ask("Provider: anthropic, openai or gemini?", "anthropic");
+  const provider = UNATTENDED ? "anthropic" : await ask("Provider: anthropic, openai or gemini?", "anthropic");
   const keyName = PROVIDER_KEYS[provider];
   if (!keyName) throw new Error("Choose anthropic, openai or gemini.");
-  const aiKey = await askHidden(`${provider} API key`);
+  const savedKey = run(["security"], ["find-generic-password", "-a", NAME, "-s", "macrosnap-ai-key", "-w"]).out.trim();
+  const useSaved = savedKey && (await yes(`Use the ${provider} key saved in your Keychain as macrosnap-ai-key?`));
+  const aiKey = useSaved ? savedKey : UNATTENDED ? "" : await askHidden(`${provider} API key`);
   if (!aiKey) throw new Error("Without a key the live app would show sample estimates, so it was not deployed.");
 
   console.log("\n4. App");
