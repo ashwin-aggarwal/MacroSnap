@@ -29,6 +29,8 @@ export interface StructuredRequest<T> {
   images?: ImageInput[];
   schema: z.ZodType<T>;
   schemaName: string;
+  /** How hard the model should think, for providers that support it. Default low. */
+  effort?: "low" | "medium" | "high";
   maxOutputTokens: number;
   timeoutMs?: number;
 }
@@ -68,6 +70,8 @@ export class AiProviderError extends Error {
       | "network"
       | "provider_error",
     public readonly retryable = false,
+    /** Tokens already spent on an answer that could not be used. They are still billed. */
+    public readonly usage: TokenUsage | null = null,
   ) {
     super(message);
     this.name = "AiProviderError";

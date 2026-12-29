@@ -1,14 +1,53 @@
 import type { AiIngredient, AiMealEstimate } from "@/lib/ai/schema";
-import { bestBundledMatch, searchBundledFoods, type FoodMatch } from "@/lib/food-db/search";
-import { isNutrientKey, type NutrientKey } from "@/lib/nutrients/registry";
-import { massToGrams, roundNutrient, toCanonicalUnit, volumeToMl } from "@/lib/nutrients/units";
-import { aggregateIngredients, scalePer100g } from "./math";
+import { bestBundledMatch, missingWords, searchBundledFoods, type FoodMatch } from "@/lib/food-db/search";
+import { scaleServing, servingsFor, servingsForIngredient } from "@/lib/library/amount";
+import { coversPick, matchLibrary } from "@/lib/library/match";
+import { labelRows } from "@/lib/library/product";
+import { displayName, type LibraryCandidate, type LibraryFood, type LookupOutcome, type StaplePick } from "@/lib/library/types";
+import { massToGrams, roundNutrient, volumeToMl } from "@/lib/nutrients/units";
+import { aggregateIngredients, scaleNutrients, scalePer100g } from "./math";
 import type { AggregatedTotals, EstimationAssumption, IngredientInput, NutrientMap } from "./types";
 
 export interface ResolvedIngredient extends IngredientInput {
   aiConfidence: number;
   preparation: string | null;
   matchCandidates: { id: string; description: string; score: number }[];
+  libraryCandidates: LibraryCandidate[];
+  /** Which source answered for this ingredient. */
+  lookup: LookupOutcome;
+}
+
+/** The person's own foods, consulted before any database or AI number. */
+export interface LibraryContext {
+  foods: LibraryFood[];
+  picks: StaplePick[];
+  note: string | null;
+}
+
+const asCandidates = (foods: LibraryFood[]): LibraryCandidate[] => foods.slice(0, 5).map((f) => ({ id: f.id, name: displayName(f) }));
+
+/** An ingredient whose numbers are copied from a saved food and scaled. */
+export function libraryIngredient(food: LibraryFood, servings: number, shown: { quantity: number; unit: string | null; grams?: number | null; confidence?: number; note?: string | null; userAmount?: boolean }, others: LibraryFood[] = []): ResolvedIngredient {
+  const scaled = scaleServing(food, servings);
+  return {
+    name: displayName(food),
+    quantity: Math.round(shown.quantity * 100) / 100,
+    unit: shown.unit ?? "serving",
+    grams: scaled.grams ?? shown.grams ?? null,
+    gramsSource: shown.userAmount ? "user" : "ai",
+    foodReferenceId: null,
+    matchConfidence: null,
+    portionNote: shown.note ?? null,
+    included: true,
+    nutrients: scaled.nutrients,
+    savedFoodId: food.id,
+    savedFoodVersion: food.version,
+    libraryCandidates: asCandidates(others),
+    aiConfidence: shown.confidence ?? 1,
+    preparation: null,
+    matchCandidates: [],
+    lookup: "library",
+  };
 }
 
 export interface ResolvedEstimate {
@@ -47,15 +86,8 @@ function labelNutrients(estimate: AiMealEstimate): NutrientMap | null {
   const label = estimate.nutrition_label;
   if (!label || label.nutrients.length === 0) return null;
   const servings = label.servings_consumed && label.servings_consumed > 0 ? label.servings_consumed : 1;
-  const out: NutrientMap = {};
-  for (const n of label.nutrients) {
-    const key = n.key.toLowerCase().replace(/\s+/g, "_");
-    if (!isNutrientKey(key)) continue;
-    const canonical = toCanonicalUnit(key, n.value, n.unit);
-    if (canonical === null) continue;
-    out[key as NutrientKey] = { value: roundNutrient(canonical * servings), source: "label" };
-  }
-  return Object.keys(out).length ? out : null;
+  const perServing = labelRows(label.nutrients);
+  return Object.keys(perServing).length ? scaleNutrients(perServing, servings) : null;
 }
 
 /**
@@ -63,9 +95,30 @@ function labelNutrients(estimate: AiMealEstimate): NutrientMap | null {
  * come from the reference database scaled deterministically. AI macros are a
  * last resort for unmatched ingredients and are labelled as such.
  */
-export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn = defaultMatcher): Promise<ResolvedEstimate> {
+export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn = defaultMatcher, library: LibraryContext = { foods: [], picks: [], note: null }): Promise<ResolvedEstimate> {
   const assumptions: EstimationAssumption[] = estimate.assumptions.map((text) => ({ text, kind: "other" as const }));
   const ingredients: ResolvedIngredient[] = [];
+  const byId = new Map(library.foods.map((f) => [f.id, f]));
+  const waiting = library.picks.flatMap((pick) => {
+    const food = byId.get(pick.id);
+    return food ? [{ pick, food }] : [];
+  });
+
+  /** The person's own amount wins; otherwise use the estimated portion of the ingredient it stands for. */
+  const addPick = ({ pick, food }: { pick: StaplePick; food: LibraryFood }, seen: AiIngredient | null) => {
+    const stated = pick.quantity ? servingsFor(food, pick.quantity, pick.unit ?? "serving") : null;
+    if (pick.quantity && stated) {
+      ingredients.push(libraryIngredient(food, stated, { quantity: pick.quantity, unit: pick.unit, userAmount: true }));
+      return;
+    }
+    const portion = seen ? servingsForIngredient(food, seen) : null;
+    if (seen && portion) {
+      ingredients.push(libraryIngredient(food, portion.servings, { quantity: seen.quantity ?? portion.servings, unit: seen.quantity === null ? "serving" : seen.unit, grams: seen.grams, confidence: seen.confidence, note: portion.note }));
+    } else {
+      ingredients.push(libraryIngredient(food, 1, { quantity: 1, unit: "serving", note: "Amount not known: counted as one serving." }));
+      assumptions.push({ text: `${displayName(food)}: no amount was given, so one serving (${food.servingLabel}) was used.`, kind: "portion" });
+    }
+  };
 
   const label = labelNutrients(estimate);
   if (label) {
@@ -86,10 +139,27 @@ export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn
       aiConfidence: estimate.confidence,
       preparation: null,
       matchCandidates: [],
+      libraryCandidates: [],
+      lookup: "label",
     });
     assumptions.push({ text: `Values read from the nutrition label for ${servings} serving(s).`, kind: "label" });
   } else {
     for (const ing of estimate.ingredients) {
+      const at = waiting.findIndex((w) => coversPick(ing.name, w.food));
+      if (at >= 0) {
+        addPick(waiting.splice(at, 1)[0], ing);
+        continue;
+      }
+      const own = matchLibrary(ing.name, library.foods, library.note);
+      if (own.food) {
+        const portion = servingsForIngredient(own.food, ing);
+        if (portion) {
+          ingredients.push(libraryIngredient(own.food, portion.servings, { quantity: ing.quantity ?? portion.servings, unit: ing.quantity === null ? "serving" : ing.unit, grams: ing.grams, confidence: ing.confidence, note: portion.note }, own.candidates));
+          assumptions.push({ text: `Used your saved ${displayName(own.food)} for "${ing.name}".`, kind: "ingredient" });
+          continue;
+        }
+        own.candidates.unshift(own.food);
+      }
       const candidates = await matcher(ing.name);
       const best = candidates[0] && candidates[0].score >= 0.35 ? candidates[0] : bestBundledMatch(ing.name);
       const { grams, note } = resolveGrams(ing, best);
@@ -97,6 +167,9 @@ export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn
       let gramsSource: IngredientInput["gramsSource"] = "ai";
       if (best && grams !== null) {
         nutrients = scalePer100g(best.per100g, grams, "database");
+        if (best.score < 0.9 && missingWords(ing.name, best.description).length > 0) {
+          assumptions.push({ text: `No exact match for "${ing.name}". Used the closest food, "${best.description}"; check it fits.`, kind: "ingredient" });
+        }
       }
       if (Object.keys(nutrients).length === 0 && ing.estimated_macros) {
         nutrients = {
@@ -111,6 +184,8 @@ export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn
       }
       if (note) assumptions.push({ text: `${ing.name}: ${note}`, kind: "portion" });
       if (grams === null) gramsSource = "unknown";
+      const sources = Object.values(nutrients).map((n) => n?.source);
+      const lookup: LookupOutcome = sources.includes("database") ? (best?.via === "cache" ? "usda_cache" : best?.via === "online" ? "usda_online" : "usda_list") : sources.includes("ai") ? "ai" : "unknown";
       ingredients.push({
         name: ing.name,
         quantity: ing.quantity,
@@ -125,9 +200,13 @@ export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn
         aiConfidence: ing.confidence,
         preparation: ing.preparation,
         matchCandidates: candidates.slice(0, 5).map((c) => ({ id: c.id, description: c.description, score: c.score })),
+        libraryCandidates: asCandidates(own.candidates),
+        lookup,
       });
     }
   }
+  // Staples the person ticked are in the meal even when the estimate missed them.
+  for (const w of waiting) addPick(w, null);
 
   return {
     title: estimate.title,
@@ -139,6 +218,23 @@ export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn
     clarifyingQuestion: estimate.clarifying_question,
     isFood: estimate.is_food,
     usedLabel: !!label,
+  };
+}
+
+/** A meal made only of saved foods with known amounts. No AI is involved. */
+export function estimateFromLibrary(items: { food: LibraryFood; servings: number; quantity: number; unit: string | null }[]): ResolvedEstimate {
+  const ingredients = items.map((i) => libraryIngredient(i.food, i.servings, { quantity: i.quantity, unit: i.unit, userAmount: true }));
+  const names = ingredients.map((i) => i.name);
+  return {
+    title: (names.length > 2 ? `${names.slice(0, 2).join(", ")} and more` : names.join(" and ")).slice(0, 80),
+    mealType: null,
+    ingredients,
+    totals: aggregateIngredients(ingredients),
+    assumptions: [{ text: "Worked out from your saved foods. No AI was used.", kind: "other" }],
+    confidence: 1,
+    clarifyingQuestion: null,
+    isFood: true,
+    usedLabel: false,
   };
 }
 

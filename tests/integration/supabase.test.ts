@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getLayout, saveLayout } from "@/lib/dashboard/repo";
 import { DEFAULT_PRESET, PRESETS } from "@/lib/dashboard/widgets";
 import { createMeal, getMeal, listMeals, restoreMeal, softDeleteMeal, updateMeal, type CreateMealInput } from "@/lib/meals/service";
@@ -9,6 +9,9 @@ import { loadSlice } from "@/lib/analytics/loader";
 import { nutrientContributors } from "@/lib/analytics/engine";
 import { NUTRIENT_KEYS } from "@/lib/nutrients/registry";
 import { getSummary } from "@/lib/summaries/service";
+import { lookupUsda } from "@/lib/food-db/usda";
+import { lookupBarcode } from "@/lib/library/barcode";
+import { createSavedFood, deleteSavedFood, getSavedFood, listVersions, logSavedFood, setSavedFoodFlags, touchSavedFoods, updateSavedFood, type SavedFoodInput } from "@/lib/saved-foods/service";
 import { rateLimit } from "@/lib/http/ratelimit";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -182,5 +185,131 @@ describe.skipIf(!service)("local Supabase integration", () => {
     for (const table of ["idempotency_records", "rate_limits"] as const) expect((await tester.from(table).select("*").limit(1)).error?.code).toBe("42501");
     expect((await tester.from("nutrients").select("key").limit(1)).data).toHaveLength(1);
     expect((await tester.from("inference_records").delete().eq("user_id", testerId)).error?.code).toBe("42501");
+  });
+
+  describe("food library", () => {
+    const input = (over: Partial<SavedFoodInput> = {}): SavedFoodInput => ({ name: `itest milk ${randomUUID()}`, kind: "food", servingLabel: "1 cup (240ml)", servingAmount: 1, servingUnit: "cup", servingMl: 240, servingGrams: null, servingsPerRecipe: 1, notes: null, ingredients: [], nutrients: { calories: { value: 150, source: "label" }, iron: { value: null, source: "unknown" } }, verified: true, dataSource: "label", ...over });
+    const foodIds: string[] = [];
+    afterAll(async () => {
+      if (foodIds.length) await admin.from("saved_foods").delete().in("id", foodIds);
+    });
+    const make = async (over?: Partial<SavedFoodInput>) => {
+      const f = await createSavedFood(tester, testerId, input(over));
+      foodIds.push(f.id);
+      return f;
+    };
+
+    it("editing a food makes a new version and leaves logged meals alone", async () => {
+      const v1 = await make();
+      expect(v1).toMatchObject({ version: 1, verified: true });
+      const meal = await logSavedFood(tester, testerId, v1, { quantity: 120, unit: "ml" }, new Date("2026-03-02T17:00:00Z"), "America/New_York", null, {});
+      testerMealIds.push(meal.id);
+      expect(meal.totals.calories?.value).toBe(75);
+      expect(meal.totals.iron?.value).toBeNull();
+      expect(meal.ingredients[0]).toMatchObject({ savedFoodId: v1.id, savedFoodVersion: 1 });
+
+      const v2 = await updateSavedFood(tester, testerId, v1.id, input({ name: v1.name, nutrients: { calories: { value: 90, source: "user" } } }));
+      expect(v2.version).toBe(2);
+      const after = await getMeal(tester, testerId, meal.id);
+      expect(after.totals).toEqual(meal.totals);
+      expect(after.ingredients[0].nutrients).toEqual(meal.ingredients[0].nutrients);
+      const old = await listVersions(tester, testerId, v1.id);
+      expect(old).toHaveLength(1);
+      expect(old[0]).toMatchObject({ version: 1, verified: true, nutrients: { calories: { value: 150, source: "label" } } });
+
+      // Recomputing the meal still uses its own copy, and a later meal uses the new version.
+      expect((await updateMeal(tester, testerId, meal.id, { portionMultiplier: 2 })).totals.calories?.value).toBe(150);
+      const next = await logSavedFood(tester, testerId, v2, { quantity: 1, unit: "cup" }, new Date("2026-03-02T18:00:00Z"), "America/New_York", null, {});
+      testerMealIds.push(next.id);
+      expect(next).toMatchObject({ totals: { calories: { value: 90 } }, ingredients: [{ savedFoodVersion: 2 }] });
+
+      await deleteSavedFood(tester, testerId, v1.id);
+      expect((await getMeal(tester, testerId, meal.id)).totals.calories?.value).toBe(150);
+      expect(await listVersions(tester, testerId, v1.id)).toEqual([]);
+    });
+
+    it("stars, staples and uses do not create versions", async () => {
+      const f = await make();
+      await setSavedFoodFlags(tester, testerId, f.id, { isStaple: true, isFavorite: true });
+      await touchSavedFoods(tester, [f.id, f.id]);
+      expect(await getSavedFood(tester, testerId, f.id)).toMatchObject({ version: 1, isStaple: true, isFavorite: true, useCount: 1, verified: true });
+      expect(await listVersions(tester, testerId, f.id)).toEqual([]);
+    });
+
+    it("never lets an AI value count as verified, even written directly", async () => {
+      const ai = { calories: { value: 1, source: "ai" as const } };
+      await expect(createSavedFood(tester, testerId, input({ nutrients: ai }))).rejects.toThrow(/AI estimates/);
+      const f = await make();
+      const direct = await tester.from("saved_foods").update({ nutrients: ai }).eq("id", f.id);
+      expect(direct.error?.message).toMatch(/verified_not_ai/);
+      expect((await getSavedFood(tester, testerId, f.id))?.nutrients.calories).toEqual({ value: 150, source: "label" });
+    });
+
+    it("a failed recipe edit changes nothing", async () => {
+      const part = { name: "Oats", quantity: 1, unit: "cup", grams: 80, foodReferenceId: null, nutrients: { calories: { value: 300, source: "database" as const } } };
+      const r = await make({ kind: "recipe", ingredients: [part], servingsPerRecipe: 2, dataSource: "recipe" });
+      expect(r.nutrients.calories?.value).toBe(150);
+      await expect(updateSavedFood(tester, testerId, r.id, input({ name: "broken", ingredients: [{ ...part, foodReferenceId: "no-such-food" }] }))).rejects.toThrow();
+      expect(await getSavedFood(tester, testerId, r.id)).toMatchObject({ name: r.name, version: 1, ingredients: [{ name: "Oats" }] });
+      const meal = await logSavedFood(tester, testerId, r, { quantity: 1, unit: "serving" }, new Date("2026-03-02T19:00:00Z"), "UTC", null, {});
+      testerMealIds.push(meal.id);
+      expect(meal.totals.calories?.value).toBe(150);
+    });
+
+    it("keeps foods, versions and counts private, and caches server-only", async () => {
+      const f = await make();
+      await updateSavedFood(tester, testerId, f.id, input({ name: "renamed" }));
+      expect((await other.from("saved_foods").select("id").eq("id", f.id)).data).toEqual([]);
+      expect((await other.from("saved_food_versions").select("id").eq("saved_food_id", f.id)).data).toEqual([]);
+      expect((await other.rpc("update_saved_food", { p_id: f.id, p_food: { name: "stolen" }, p_ingredients: [] })).error).not.toBeNull();
+      expect((await getSavedFood(tester, testerId, f.id))?.name).toBe("renamed");
+      const forged = await tester.from("saved_food_versions").insert({ saved_food_id: f.id, user_id: testerId, version: 99, snapshot: {} });
+      expect(forged.error?.code).toBe("42501");
+      expect((await tester.from("usda_queries").select("query")).error?.code).toBe("42501");
+      expect((await tester.from("barcode_products").select("barcode")).error?.code).toBe("42501");
+      expect((await tester.from("food_lookups").insert({ user_id: testerId, kind: "ingredient", outcome: "ai" })).error?.code).toBe("42501");
+    });
+
+    it("asks USDA and the product database once per question", async () => {
+      const word = `itest${randomUUID().slice(0, 8)}`;
+      const code = "3017620422003";
+      const kept = (await admin.from("barcode_products").select("*").eq("barcode", code)).data ?? [];
+      await admin.from("barcode_products").delete().eq("barcode", code);
+      const real = globalThis.fetch;
+      let usda = 0;
+      let off = 0;
+      const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+        const u = String(url instanceof Request ? url.url : url);
+        if (u.includes("api.nal.usda.gov")) {
+          usda += 1;
+          const empty = String(init?.body).includes("nothing");
+          return Response.json({ foods: empty ? [] : [{ fdcId: 999999901, description: `Test ${word}`, foodNutrients: [{ nutrientId: 1008, unitName: "KCAL", value: 200 }] }] });
+        }
+        if (u.includes("openfoodfacts.org")) {
+          off += 1;
+          return Response.json({ status: 1, product: { product_name: "Spread", serving_quantity: 15, nutriments: { "energy-kcal_100g": 539 } } });
+        }
+        return real(url as RequestInfo, init);
+      });
+      try {
+        const first = await lookupUsda(admin, word, "test-key");
+        const again = await lookupUsda(admin, ` ${word.toUpperCase()} `, "test-key");
+        expect(first[0]).toMatchObject({ via: "online", per100g: { calories: 200 } });
+        expect(again[0]).toMatchObject({ id: "fdc-999999901", via: "cache", per100g: { calories: 200 } });
+        expect(await lookupUsda(admin, `nothing ${word}`, "test-key")).toEqual([]);
+        expect(await lookupUsda(admin, `nothing ${word}`, "test-key")).toEqual([]);
+        expect(usda).toBe(2);
+        expect((await lookupBarcode(admin, code)).via).toBe("product_online");
+        const kept2 = await lookupBarcode(admin, `0${code}`.slice(1));
+        expect(kept2).toMatchObject({ via: "product_cache", draft: { name: "Spread", nutrients: { calories: { value: 80.9 } } } });
+        expect(off).toBe(1);
+      } finally {
+        spy.mockRestore();
+        await admin.from("usda_queries").delete().in("query", [word, `nothing ${word}`]);
+        await admin.from("food_references").delete().eq("id", "fdc-999999901");
+        await admin.from("barcode_products").delete().eq("barcode", code);
+        if (kept.length) await admin.from("barcode_products").insert(kept);
+      }
+    });
   });
 });

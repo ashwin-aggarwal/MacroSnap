@@ -21,6 +21,10 @@ export interface MealIngredient {
   matchCandidates: { id: string; description: string; score: number }[];
   portionNote: string | null;
   included: boolean;
+  /** The saved food, and its version, that the numbers were copied from. */
+  savedFoodId: string | null;
+  savedFoodVersion: number | null;
+  libraryCandidates: { id: string; name: string }[];
   nutrients: NutrientMap;
 }
 

@@ -7,7 +7,7 @@ const m: Meal = {
   title: 'Soup, "homemade"', userContext: "line one\nline two", notes: null, status: "saved", reviewStatus: "unreviewed", source: "manual", isDemo: false,
   totals: { protein: { value: 0, coverage: 1, source: "database", knownCount: 1, totalCount: 1 } },
   estimation: {}, portionMultiplier: 1, savedFoodId: null, errorMessage: null, deletedAt: null, createdAt: "", updatedAt: "", photos: [],
-  ingredients: [{ id: "i1", position: 0, name: "Leek, sliced", quantity: null, unit: null, grams: 100, gramsSource: "user", foodReferenceId: null, foodDescription: null, matchConfidence: null, matchCandidates: [], portionNote: null, included: true, nutrients: {} }],
+  ingredients: [{ id: "i1", position: 0, name: "Leek, sliced", quantity: null, unit: null, grams: 100, gramsSource: "user", foodReferenceId: null, foodDescription: null, matchConfidence: null, matchCandidates: [], portionNote: null, included: true, savedFoodId: null, savedFoodVersion: null, libraryCandidates: [], nutrients: {} }],
 };
 
 describe("toCsvExport", () => {

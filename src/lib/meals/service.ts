@@ -64,6 +64,9 @@ async function insertIngredients(db: Db, userId: string, mealId: string, ingredi
     match_candidates: ((ing as Partial<ResolvedIngredient>).matchCandidates ?? []) as unknown as NonNullable<Json>,
     portion_note: ing.portionNote ?? null,
     included: ing.included !== false,
+    saved_food_id: ing.savedFoodId ?? null,
+    saved_food_version: ing.savedFoodId ? (ing.savedFoodVersion ?? null) : null,
+    library_candidates: (ing.libraryCandidates ?? []) as unknown as NonNullable<Json>,
   }));
   const { data: inserted, error } = await db.from("meal_ingredients").insert(rows).select("id, position");
   if (error) throw new Error(`Could not save ingredients: ${error.message}`);
@@ -115,7 +118,7 @@ export async function createMeal(db: Db, input: CreateMealInput): Promise<Meal> 
   return getMeal(db, input.userId, meal.id);
 }
 
-function toIngredient(row: IngredientRow, nutrients: IngredientNutrientRow[]): MealIngredient {
+function toIngredient(row: IngredientRow & { food_references?: { description: string } | null }, nutrients: IngredientNutrientRow[]): MealIngredient {
   const map: NutrientMap = {};
   for (const n of nutrients) {
     if ((NUTRIENT_KEYS as readonly string[]).includes(n.nutrient_key)) {
@@ -132,11 +135,14 @@ function toIngredient(row: IngredientRow, nutrients: IngredientNutrientRow[]): M
     grams: row.grams === null ? null : Number(row.grams),
     gramsSource: row.grams_source,
     foodReferenceId: row.food_reference_id,
-    foodDescription: ref?.description ?? null,
+    foodDescription: ref?.description ?? row.food_references?.description ?? null,
     matchConfidence: row.match_confidence === null ? null : Number(row.match_confidence),
     matchCandidates: Array.isArray(row.match_candidates) ? (row.match_candidates as unknown as MealIngredient["matchCandidates"]) : [],
     portionNote: row.portion_note,
     included: row.included,
+    savedFoodId: row.saved_food_id,
+    savedFoodVersion: row.saved_food_version,
+    libraryCandidates: Array.isArray(row.library_candidates) ? (row.library_candidates as unknown as MealIngredient["libraryCandidates"]) : [],
     nutrients: map,
   };
 }
@@ -183,7 +189,7 @@ export async function getMeal(db: Db, userId: string, mealId: string, opts: { in
   const { data: row } = await db.from("meals").select("*").eq("id", mealId).eq("user_id", userId).maybeSingle();
   if (!row || (row.deleted_at && !opts.includeDeleted)) throw new MealNotFoundError();
   const [{ data: ings }, { data: photos }] = await Promise.all([
-    db.from("meal_ingredients").select("*").eq("meal_id", mealId).order("position"),
+    db.from("meal_ingredients").select("*, food_references(description)").eq("meal_id", mealId).order("position"),
     db.from("meal_photos").select("*").eq("meal_id", mealId).order("position"),
   ]);
   const ingredientIds = (ings ?? []).map((i) => i.id);
@@ -363,6 +369,9 @@ export async function duplicateMeal(db: Db, userId: string, mealId: string, eate
       included: i.included,
       nutrients: i.nutrients,
       matchCandidates: i.matchCandidates,
+      savedFoodId: i.savedFoodId,
+      savedFoodVersion: i.savedFoodVersion,
+      libraryCandidates: i.libraryCandidates,
     })),
     estimation: { ...src.estimation, duplicatedFrom: src.id },
     portionMultiplier: src.portionMultiplier,

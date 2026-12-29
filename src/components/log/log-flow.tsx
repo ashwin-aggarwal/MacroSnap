@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Annotation, Button, Chip, Input, Label, Select, Sheet, Textarea } from "@/components/ui/primitives";
+import { AddFood } from "@/components/saved/add-food";
+import { toPickable } from "@/lib/library/types";
 import { api, ApiError } from "@/lib/api-client";
 import { MEAL_TYPE_LABEL } from "@/lib/format";
 import type { LogPreview, LogResult, LogSaved } from "@/lib/meals/log";
@@ -12,6 +14,7 @@ import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { downscaleImage } from "./images";
 import { MicButton } from "./mic-button";
 import { PhotoPicker } from "./photo-picker";
+import { StaplePicker, type PickableFood, type Picked } from "./staple-picker";
 import { PreviewStep } from "./preview-step";
 import { Processing } from "./processing";
 import { SavedStep } from "./saved-step";
@@ -41,7 +44,7 @@ function toProblem(err: unknown): Problem {
   return { message: err.message, retry: err.retryable };
 }
 
-export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZone, today }: LogFlowProps) {
+export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZone, today, foods: savedFoods }: LogFlowProps) {
   const [draft] = useState(loadDraft);
   const [mode, setMode] = useState<Mode>(draft.mode ?? "photo");
   const [context, setContext] = useState(draft.context ?? "");
@@ -54,6 +57,9 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [step, setStep] = useState<Step>({ kind: "capture" });
+  const [foods, setFoods] = useState<PickableFood[]>(savedFoods);
+  const [picked, setPicked] = useState<Picked[]>([]);
+  const [adding, setAdding] = useState(false);
   const runs = useRef(0);
   const inFlight = useRef(false);
   const urls = useRef(new Set<string>());
@@ -100,8 +106,9 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
     if (inFlight.current || preparing) return;
     const note = (contextOverride ?? context).trim();
     const files = mode === "text" ? [] : photos.map((p) => p.file);
-    if (mode === "text" && !note) return setProblem({ message: "Describe what you ate first.", retry: false });
-    if (mode !== "text" && files.length === 0) {
+    if (picked.some((p) => p.amount.trim() && !(Number(p.amount) > 0))) return setProblem({ message: "Staple amounts must be more than zero, or left empty.", retry: false });
+    if (mode === "text" && !note && picked.length === 0) return setProblem({ message: "Describe what you ate first.", retry: false });
+    if (mode !== "text" && files.length === 0 && picked.length === 0) {
       return setProblem({ message: mode === "label" ? "Add a photo of the nutrition label." : "Add a photo, or choose “Text only”.", retry: false });
     }
     if (files.reduce((sum, f) => sum + f.size, 0) > MAX_REQUEST_BYTES) return setProblem({ message: "Together these photos are over the 4 MB upload limit. Remove one or use smaller files.", retry: false });
@@ -112,7 +119,9 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
     form.append("eatenAt", eatenAtIso());
     if (mealType) form.append("mealType", mealType);
     form.append("review", String(review));
-    form.append("source", mode);
+    // Staples (and a note) without a photo is a text entry, whichever tab is open.
+    form.append("source", files.length ? mode : "text");
+    if (picked.length) form.append("staples", JSON.stringify(picked.map((p) => ({ id: p.id, quantity: p.amount.trim() ? Number(p.amount) : null, unit: p.amount.trim() ? p.unit : null }))));
 
     inFlight.current = true;
     setBusy(true);
@@ -149,6 +158,7 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     clearDraft();
     setPhotos([]);
+    setPicked([]);
     setContext("");
     setMealType("");
     setWhen("");
@@ -163,6 +173,7 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
     void submit();
   }
 
+  const staplesOnly = picked.length > 0 && !context.trim() && (mode === "text" || photos.length === 0);
   const nowValue = `${localDateOf(now, timeZone)}T${localTimeOf(now, timeZone).slice(0, 5)}`;
 
   return (
@@ -210,6 +221,8 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
 
           {mode !== "text" && <PhotoPicker mode={mode} photos={photos} preparing={preparing} onAdd={addFiles} onRemove={removePhoto} />}
 
+          <StaplePicker foods={foods} picked={picked} onChange={setPicked} onAdd={() => setAdding(true)} />
+
           <Sheet className="space-y-4">
             <div className="space-y-1">
               <Label htmlFor="log-context">{mode === "text" ? "What did you eat?" : "Anything the photo can't show? (optional)"}</Label>
@@ -218,7 +231,7 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
                 data-testid="log-context"
                 rows={3}
                 maxLength={MAX_CONTEXT}
-                required={mode === "text"}
+                required={mode === "text" && picked.length === 0}
                 value={context}
                 onChange={(e) => setContext(e.target.value)}
                 placeholder={mode === "label" ? "e.g. 'I ate two servings'" : "e.g. 'half the rice', 'oat milk', 'two of these'"}
@@ -271,9 +284,20 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
           </div>
 
           <Button type="submit" variant="primary" className="w-full !min-h-12 !text-base" data-testid="log-submit" disabled={preparing}>
-            {review ? "Estimate and review" : "Estimate and save"}
+            {staplesOnly ? (review ? "Review" : "Save without AI") : review ? "Estimate and review" : "Estimate and save"}
           </Button>
         </form>
+      )}
+
+      {adding && (
+        <AddFood
+          onClose={() => setAdding(false)}
+          onSaved={(food) => {
+            setAdding(false);
+            setFoods((list) => [toPickable(food), ...list.filter((f) => f.id !== food.id)]);
+            setPicked((list) => (list.some((p) => p.id === food.id) ? list : [...list, { id: food.id, amount: "", unit: "serving" }]));
+          }}
+        />
       )}
 
       <p className="text-center">

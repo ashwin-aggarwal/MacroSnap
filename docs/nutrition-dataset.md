@@ -36,3 +36,19 @@ All IDs exist in nutrient.csv with the expected names and units (1063 is named "
 - Foundation "Beans, Dry, ... (0% moisture)" records are on a dry-matter basis and should be excluded from meal matching.
 - 139 foods have no portion data. Up to 6 portions per food; "RACC" is labelled "reference serving".
 - SR Legacy subset is chosen by scripts/queries.txt with scripts/build.js; picks are listed in scripts/picks.txt. Brand-named records appear where SR had no generic one (e.g. some cereals, candies, Gatorade).
+
+## Where a meal's numbers come from
+
+For each ingredient, the first of these that has an answer is used:
+
+1. The person's own saved foods (checked foods and staples only). If it could be more than one, or is not clear, the app asks.
+2. A nutrition label in the photo.
+3. The built-in USDA list above.
+4. USDA FoodData Central online, only when `USDA_FDC_API_KEY` is set. Answers, including "nothing found", are kept for 90 days.
+5. An AI estimate, always marked as one. It can never be saved as a checked food.
+
+Amounts are converted by exact arithmetic. A volume is turned into grams only when the food says how much a serving weighs, except for an estimated portion, where 1 g per ml is assumed and noted.
+
+## Barcodes
+
+Barcodes are read on the device. The number is looked up in the person's own foods, then in products already fetched, then in [Open Food Facts](https://world.openfoodfacts.org). Its data is made by volunteers and licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), so the app shows it for checking before saving and names it as the source. Anyone publishing a database built from it must keep that license.

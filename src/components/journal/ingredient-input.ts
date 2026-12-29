@@ -12,6 +12,9 @@ export function toIngredientBody(i: MealIngredient) {
     matchConfidence: i.matchConfidence,
     portionNote: i.portionNote,
     included: i.included,
+    savedFoodId: i.savedFoodId,
+    savedFoodVersion: i.savedFoodVersion,
+    libraryCandidates: i.libraryCandidates,
     nutrients: i.nutrients,
     matchCandidates: i.matchCandidates.slice(0, 10),
   };

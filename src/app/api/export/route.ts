@@ -3,6 +3,7 @@ import { z } from "zod";
 import { loadMealsForExport, toCsvExport, toJsonExport } from "@/lib/export";
 import { errorResponse } from "@/lib/http/errors";
 import { DateSchema } from "@/lib/http/schemas";
+import { listSavedFoods } from "@/lib/saved-foods/service";
 import { subLocalDays } from "@/lib/time";
 import { requireApiUser } from "@/lib/user/context";
 
@@ -20,7 +21,7 @@ export async function GET(req: NextRequest) {
     const meals = await loadMealsForExport(ctx.db, ctx.userId, start, end);
     const stamp = `${start}_to_${end}`;
     if (q.format === "json") {
-      const body = JSON.stringify(toJsonExport(meals, { exportedAt: new Date().toISOString(), range: { start, end }, timeZone: ctx.timeZone }), null, 2);
+      const body = JSON.stringify(toJsonExport(meals, { exportedAt: new Date().toISOString(), range: { start, end }, timeZone: ctx.timeZone }, await listSavedFoods(ctx.db, ctx.userId)), null, 2);
       return new NextResponse(body, { headers: { "content-type": "application/json", "content-disposition": `attachment; filename="macrosnap-${stamp}.json"`, "cache-control": "private, no-store" } });
     }
     const csv = toCsvExport(meals);

@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { undecided, WhichFood } from "@/components/meals/which-food";
 import { NutrientTable } from "@/components/meals/nutrient-table";
 import { Dialog } from "@/components/ui/dialog";
 import { Annotation, Button, Caps, Heading, Input, Label, Select, Sheet, Spinner, Tag, Textarea } from "@/components/ui/primitives";
@@ -25,6 +26,7 @@ interface Props {
 const PORTIONS = [0.5, 1, 1.5, 2];
 
 function provenance(i: MealIngredient): string {
+  if (i.savedFoodId) return `from your saved foods${i.savedFoodVersion ? ` (version ${i.savedFoodVersion})` : ""}`;
   if (i.foodReferenceId) {
     const conf = i.matchConfidence === null ? "" : ` · match ${Math.round(i.matchConfidence * 100)}%`;
     return `${i.foodDescription ?? "database food"}${conf}`;
@@ -41,7 +43,7 @@ export function MealDetail({ meal, showCalories, enabledNutrients, referenceSyst
   const { toast } = useToast();
   const { busy, run } = useMutation();
   const [editing, setEditing] = useState(false);
-  const [dialog, setDialog] = useState<"save" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"delete" | null>(null);
   const base = `/api/meals/${meal.id}`;
   const keys = enabledNutrients.filter((k) => showCalories || k !== "calories");
   const est = meal.estimation;
@@ -168,6 +170,7 @@ export function MealDetail({ meal, showCalories, enabledNutrients, referenceSyst
               </Button>
             )}
           </div>
+          {!editing && meal.status === "saved" && undecided(meal).map((i) => <WhichFood key={i.id} mealId={meal.id} ingredient={i} onChanged={() => router.refresh()} />)}
           {editing ? (
             <IngredientEditor mealId={meal.id} ingredients={meal.ingredients} onClose={() => setEditing(false)} />
           ) : meal.ingredients.length === 0 ? (
@@ -249,35 +252,13 @@ export function MealDetail({ meal, showCalories, enabledNutrients, referenceSyst
           <Button data-testid="meal-duplicate" disabled={busy} onClick={duplicate}>
             Duplicate
           </Button>
-          <Button onClick={() => setDialog("save")}>Save as recipe/saved meal</Button>
+          <Button onClick={() => router.push(`/saved?meal=${meal.id}`)}>Save to my foods</Button>
           <Button variant="danger" data-testid="meal-delete" onClick={() => setDialog("delete")}>
             Delete
           </Button>
         </div>
       </div>
 
-      <Dialog open={dialog === "save"} onClose={() => setDialog(null)} title="Save for later">
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const name = String(new FormData(e.currentTarget).get("name") ?? "").trim();
-            if (!name) return;
-            setDialog(null);
-            void run(() => api(`${base}/save-as-food`, { method: "POST", json: { name } }), "Saved");
-          }}
-        >
-          <Label>
-            Name
-            <Input key={meal.title} name="name" required maxLength={120} defaultValue={meal.title} />
-          </Label>
-          <div className="flex justify-end">
-            <button type="submit" className="btn btn-primary">
-              Save
-            </button>
-          </div>
-        </form>
-      </Dialog>
       <Dialog open={dialog === "delete"} onClose={() => setDialog(null)} title="Delete this meal?">
         <p className="mb-4">It moves to “Deleted recently” and can be restored for about a week.</p>
         <div className="flex justify-end gap-2">

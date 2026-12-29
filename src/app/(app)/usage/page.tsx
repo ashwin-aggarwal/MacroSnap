@@ -4,9 +4,20 @@ import { Caps, EmptyState, Heading, Sheet, Tag } from "@/components/ui/primitive
 import { PRICING_VERSION } from "@/lib/ai/pricing";
 import { dateRange, formatLocalDate, formatLocalTime, localDateOf } from "@/lib/time";
 import { usageReport } from "@/lib/usage/report";
+import type { LookupOutcome } from "@/lib/library/types";
 import { requireUser } from "@/lib/user/context";
 
 export const metadata = { title: "Usage" };
+
+const SOURCES: [LookupOutcome, string][] = [
+  ["library", "Your saved foods"],
+  ["label", "A nutrition label in the photo"],
+  ["usda_list", "Built-in USDA list"],
+  ["usda_cache", "USDA online, already looked up"],
+  ["usda_online", "USDA online, new"],
+  ["ai", "AI estimate"],
+  ["unknown", "Unknown"],
+];
 
 /** Small costs need more than two decimals to be meaningful. */
 const usd = (n: number) => `$${n.toFixed(n !== 0 && n < 1 ? 4 : 2)}`;
@@ -65,6 +76,45 @@ export default async function UsagePage() {
 
       <Sheet>
         <NotebookBarChart title="Estimated cost per day this month" unit="USD" data={chart} note={unpriced ? "Some requests have no known price and are not included in the cost." : "Recorded requests only; days with none show zero."} />
+      </Sheet>
+
+      <Sheet className="space-y-3">
+        <Heading>Where your numbers come from</Heading>
+        {usage.foods.lookups + usage.foods.mealsWithoutAi + usage.foods.barcodes === 0 ? (
+          <EmptyState title="Nothing counted this month">Each logged ingredient is counted here by where its nutrition came from.</EmptyState>
+        ) : (
+          <>
+            <dl className="grid grid-cols-2 gap-3 font-sans text-sm sm:grid-cols-3">
+              <div>
+                <dt className="caps">Found in your foods</dt>
+                <dd className="tabular">
+                  {usage.foods.hits} of {usage.foods.lookups} ingredients
+                </dd>
+              </div>
+              <div>
+                <dt className="caps">Meals logged without AI</dt>
+                <dd className="tabular">
+                  {usage.foods.mealsWithoutAi}
+                  {usage.foods.savedUsd !== null && usage.foods.mealsWithoutAi > 0 && ` · about ${usd(usage.foods.savedUsd)} saved`}
+                </dd>
+              </div>
+              <div>
+                <dt className="caps">Barcodes already known</dt>
+                <dd className="tabular">
+                  {usage.foods.barcodeHits} of {usage.foods.barcodes}
+                </dd>
+              </div>
+            </dl>
+            <ul className="border-t border-line-soft pt-2 font-sans text-sm tabular">
+              {SOURCES.filter(([k]) => usage.foods.ingredients[k]).map(([k, label]) => (
+                <li key={k} className="flex justify-between gap-3 py-0.5">
+                  <span>{label}</span>
+                  <span>{usage.foods.ingredients[k]}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Sheet>
 
       <Sheet>

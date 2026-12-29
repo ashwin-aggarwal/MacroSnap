@@ -22,6 +22,9 @@ export const IngredientInputSchema = z.object({
   portionNote: z.string().max(200).nullable().default(null),
   included: z.boolean().default(true),
   nutrients: NutrientMapSchema.default({}),
+  savedFoodId: z.string().uuid().nullable().default(null),
+  savedFoodVersion: z.number().int().positive().nullable().default(null),
+  libraryCandidates: z.array(z.object({ id: z.string().uuid(), name: z.string().max(220) })).max(10).default([]),
   matchCandidates: z.array(z.object({ id: z.string(), description: z.string(), score: z.number() })).max(10).optional(),
 });
 
@@ -30,6 +33,11 @@ export type IngredientInputDto = z.infer<typeof IngredientInputSchema>;
 export function toIngredientInput(dto: IngredientInputDto): IngredientInput & { matchCandidates?: { id: string; description: string; score: number }[] } {
   return { ...dto, nutrients: dto.nutrients as NutrientMap };
 }
+
+/** Staples the person says are in a meal, each with an optional amount. */
+export const StaplePicksSchema = z
+  .array(z.object({ id: z.string().uuid(), quantity: z.number().positive().max(10_000).nullable().default(null), unit: z.string().max(32).nullable().default(null) }))
+  .max(12);
 
 export const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
 export const TimeSchema = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Expected HH:mm");

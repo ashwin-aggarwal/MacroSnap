@@ -9,6 +9,8 @@ export interface FoodMatch {
   score: number;
   per100g: NutrientNumbers;
   portions: { label: string; grams: number }[];
+  /** How an online USDA result was obtained; absent for the built-in list. */
+  via?: "cache" | "online";
 }
 
 const STOP = new Set(["the", "a", "an", "of", "with", "and", "or", "in", "on", "to", "for", "some", "fresh", "plain", "style", "piece", "pieces", "slice", "slices"]);
@@ -224,6 +226,13 @@ export function searchBundledFoods(query: string, limit = 8): FoodMatch[] {
   }
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, limit);
+}
+
+/** Words of the name that the matched food does not account for: "fortune" for "Cookies, oatmeal". */
+export function missingWords(query: string, description: string): string[] {
+  const have = tokenize(description);
+  const has = (t: string) => have.some((h) => h === t || (t.length >= 4 && h.startsWith(t)) || (h.length >= 4 && t.startsWith(h)));
+  return tokenize(query).filter((t) => !PREP_TOKENS.has(t) && !/\d|%/.test(t) && !has(t) && !(SYNONYMS[t] ?? SYNONYMS[t + "s"] ?? []).some((s) => has(s.replace(/s$/, ""))));
 }
 
 /** Best match with a confidence threshold; null if nothing is good enough. */

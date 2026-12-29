@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AiProvider, ProviderResponse, StructuredRequest, TextRequest } from "../types";
-import { AiMealEstimateSchema, AiCorrectionSchema } from "../schema";
+import { AiMealEstimateSchema, AiCorrectionSchema, type AiLabel } from "../schema";
 
 /**
  * Deterministic mock provider for development, demos and automated tests.
@@ -101,7 +101,8 @@ const MOCK_MEALS: Record<string, z.infer<typeof AiMealEstimateSchema>> = {
 };
 
 function pickMeal(text: string) {
-  const t = text.toLowerCase();
+  // Saved-food names are context, not the meal: only the person's note steers the sample.
+  const t = (text.match(/User note[^"]*"""([\s\S]*?)"""/)?.[1] ?? (text.includes("No user note") ? "" : text)).toLowerCase();
   for (const key of Object.keys(MOCK_MEALS)) {
     if (key !== "default" && t.includes(key)) return MOCK_MEALS[key];
   }
@@ -140,6 +141,26 @@ export class MockProvider implements AiProvider {
       if (two) next = next.map((i) => (/egg/.test(i.name.toLowerCase()) ? { ...i, quantity: 2, grams: 100 } : i));
       if (/more chicken/.test(correction)) next = next.map((i) => (/chicken/.test(i.name.toLowerCase()) ? { ...i, grams: (i.grams ?? 100) * 1.5 } : i));
       data = { ingredients: next, portion_multiplier: multiplier, title: null, summary_of_change: `Applied: ${correction.slice(0, 80)}` } satisfies z.infer<typeof AiCorrectionSchema>;
+    } else if (req.schemaName === "food_label") {
+      data = {
+        readable: true,
+        product_name: "Oat granola",
+        brand: "Mock Mills",
+        serving_size_text: "2/3 cup (55g)",
+        nutrients: [
+          { key: "calories", value: 230, unit: "kcal" },
+          { key: "Total Fat", value: 8, unit: "g" },
+          { key: "saturated_fat", value: 1, unit: "g" },
+          { key: "sodium", value: 160, unit: "mg" },
+          { key: "Total Carbohydrate", value: 37, unit: "g" },
+          { key: "fiber", value: 4, unit: "g" },
+          { key: "sugar", value: 12, unit: "g" },
+          { key: "protein", value: 3, unit: "g" },
+          { key: "vitamin_d", value: 2, unit: "mcg" },
+          { key: "calcium", value: 260, unit: "mg" },
+          { key: "iron", value: 8, unit: "mg" },
+        ],
+      } satisfies AiLabel;
     } else {
       data = pickMeal(req.text);
     }

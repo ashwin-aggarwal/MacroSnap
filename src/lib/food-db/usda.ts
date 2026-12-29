@@ -75,6 +75,9 @@ function toPortions(food: FdcFood): { label: string; grams: number }[] {
   return out;
 }
 
+/** USDA returns results in relevance order; turn the position into a score. */
+const rankScore = (i: number) => Math.max(0.3, 0.75 - i * 0.08);
+
 export async function searchUsda(query: string, apiKey: string, limit = 5): Promise<FoodMatch[]> {
   const url = `${BASE}/foods/search?api_key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
@@ -90,15 +93,45 @@ export async function searchUsda(query: string, apiKey: string, limit = 5): Prom
     description: f.description,
     category: f.foodCategory ?? null,
     source: "usda_fdc",
-    score: Math.max(0.3, 0.75 - i * 0.08),
+    score: rankScore(i),
     per100g: toPer100g(f),
     portions: toPortions(f),
   }));
 }
 
+const QUERY_TTL_DAYS = 90;
+
+/** USDA search answered from our own copy when the same words were looked up before (including "nothing found"). */
+export async function lookupUsda(admin: Db, query: string, apiKey: string, limit = 5): Promise<FoodMatch[]> {
+  const key = query.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 100);
+  if (!key) return [];
+  const { data: cached } = await admin.from("usda_queries").select("food_ids, fetched_at").eq("query", key).maybeSingle();
+  const fromCache = async (): Promise<FoodMatch[]> => {
+    if (!cached?.food_ids.length) return [];
+    const { data } = await admin.from("food_references").select("*").in("id", cached.food_ids);
+    const byId = new Map((data ?? []).map((r) => [r.id, r]));
+    return cached.food_ids.flatMap((id, i) => {
+      const r = byId.get(id);
+      return r ? [{ id, description: r.description, category: r.category, source: r.source, score: rankScore(i), per100g: r.per_100g as NutrientNumbers, portions: r.portions as FoodMatch["portions"], via: "cache" as const }] : [];
+    }).slice(0, limit);
+  };
+  if (cached && Date.now() - Date.parse(cached.fetched_at) < QUERY_TTL_DAYS * 86_400_000) return fromCache();
+  let found: FoodMatch[];
+  try {
+    found = await searchUsda(query, apiKey, 5);
+  } catch (err) {
+    // An old answer beats none when USDA is unreachable.
+    if (cached) return fromCache();
+    throw err;
+  }
+  for (const f of found) await cacheFoodReference(admin, f);
+  await admin.from("usda_queries").upsert({ query: key, food_ids: found.map((f) => f.id), fetched_at: new Date().toISOString() });
+  return found.slice(0, limit).map((f) => ({ ...f, via: "online" as const }));
+}
+
 /** Persist a USDA result into food_references so ingredient foreign keys resolve. */
-export async function cacheFoodReference(admin: Db, match: FoodMatch): Promise<void> {
-  await admin.from("food_references").upsert(
+async function cacheFoodReference(admin: Db, match: FoodMatch): Promise<void> {
+  const { error } = await admin.from("food_references").upsert(
     {
       id: match.id,
       source: match.source,
@@ -112,4 +145,5 @@ export async function cacheFoodReference(admin: Db, match: FoodMatch): Promise<v
     },
     { onConflict: "id" },
   );
+  if (error) throw new Error(`Could not keep the USDA result: ${error.message}`);
 }

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { errorResponse, HttpError } from "@/lib/http/errors";
 import { rateLimit } from "@/lib/http/ratelimit";
-import { DateSchema, MealTypeSchema } from "@/lib/http/schemas";
+import { DateSchema, MealTypeSchema, StaplePicksSchema } from "@/lib/http/schemas";
 import { MAX_PHOTOS_PER_MEAL, MAX_UPLOAD_BYTES } from "@/lib/images/process";
 import { logMeal } from "@/lib/meals/log";
 import { listMeals } from "@/lib/meals/service";
@@ -36,6 +36,20 @@ const LogFields = z.object({
   mealType: MealTypeSchema.optional(),
   review: z.enum(["true", "false"]).optional(),
   source: z.enum(["photo", "text", "label"]).optional(),
+  /** JSON list of saved foods in the meal; a string because multipart fields are text. */
+  staples: z
+    .string()
+    .max(4000)
+    .transform((s, c) => {
+      try {
+        return JSON.parse(s) as unknown;
+      } catch {
+        c.addIssue({ code: "custom", message: "Expected JSON" });
+        return z.NEVER;
+      }
+    })
+    .pipe(StaplePicksSchema)
+    .optional(),
 });
 
 /**
@@ -73,6 +87,7 @@ export async function POST(req: NextRequest) {
       mealType: parsed.mealType ?? null,
       source: parsed.source ?? (photos.length ? "photo" : "text"),
       review,
+      staples: parsed.staples,
     });
     return NextResponse.json(result, { status: result.kind === "saved" ? 201 : 200 });
   } catch (err) {

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Button, Input, Spinner } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
+import type { OwnResult } from "@/components/saved/ingredient-row";
 import { api } from "@/lib/api-client";
 import { fmtKcal } from "@/lib/format";
 import type { MealIngredient } from "@/lib/meals/types";
@@ -42,7 +43,9 @@ function toDraft(row: MealIngredient, key: string): Draft {
 
 function nutrientsOf(d: Draft): NutrientMap {
   const grams = num(d.grams);
-  if (!d.baseGrams) return d.baseNutrients;
+  const quantity = num(d.quantity);
+  // No weight on record (a saved food measured in servings): scale by the count instead.
+  if (!d.baseGrams) return d.row.savedFoodId && d.baseQuantity && quantity !== null ? scaleNutrients(d.baseNutrients, quantity / d.baseQuantity) : d.baseNutrients;
   // Had a weight and it was cleared: the amount is now unknown, so are the nutrients.
   if (grams === null) return {};
   if (grams === d.baseGrams) return d.baseNutrients;
@@ -63,16 +66,20 @@ const emptyRow = (): MealIngredient => ({
   matchCandidates: [],
   portionNote: null,
   included: true,
+  savedFoodId: null,
+  savedFoodVersion: null,
+  libraryCandidates: [],
   nutrients: {},
 });
 
-function FoodSearch({ initial, candidates, onPick }: { initial: string; candidates: MealIngredient["matchCandidates"]; onPick: (f: FoodResult) => void }) {
+function FoodSearch({ initial, candidates, onPick, onPickOwn }: { initial: string; candidates: MealIngredient["matchCandidates"]; onPick: (f: FoodResult) => void; onPickOwn: (f: OwnResult) => void }) {
   const [q, setQ] = useState(initial);
   const [results, setResults] = useState<FoodResult[] | null>(null);
+  const [own, setOwn] = useState<OwnResult[]>([]);
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
 
-  const fetchFoods = async (term: string): Promise<FoodResult[]> => (await api<{ results: FoodResult[] }>(`/api/foods/search?q=${encodeURIComponent(term.slice(0, 80))}`)).results;
+  const fetchFoods = (term: string) => api<{ own: OwnResult[]; results: FoodResult[] }>(`/api/foods/search?q=${encodeURIComponent(term.slice(0, 80))}`);
 
   const guard = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -84,10 +91,15 @@ function FoodSearch({ initial, candidates, onPick }: { initial: string; candidat
       setBusy(false);
     }
   };
-  const search = () => guard(async () => setResults(await fetchFoods(q)));
+  const search = () =>
+    guard(async () => {
+      const found = await fetchFoods(q);
+      setOwn(found.own);
+      setResults(found.results);
+    });
   const pickCandidate = (c: { id: string; description: string }) =>
     guard(async () => {
-      const hit = (await fetchFoods(c.description)).find((r) => r.id === c.id);
+      const hit = (await fetchFoods(c.description)).results.find((r) => r.id === c.id);
       if (hit) onPick(hit);
       else toast("That suggestion is no longer available. Try a search.", { tone: "error" });
     });
@@ -123,9 +135,17 @@ function FoodSearch({ initial, candidates, onPick }: { initial: string; candidat
         </Button>
       </div>
       {busy && <Spinner label="Searching" />}
-      {results && results.length === 0 && <p className="annotation">no database food found</p>}
-      {results && results.length > 0 && (
+      {results && own.length + results.length === 0 && <p className="annotation">no food found</p>}
+      {results && own.length + results.length > 0 && (
         <ul className="max-h-56 overflow-y-auto">
+          {own.map((f) => (
+            <li key={f.id} className="border-t border-line-soft">
+              <button type="button" className="flex min-h-10 w-full justify-between gap-2 py-1 text-left font-sans text-sm hover:bg-paper" onClick={() => onPickOwn(f)}>
+                <strong>{f.name}</strong>
+                <span className="shrink-0 text-xs text-ink-3">yours, per {f.servingLabel}</span>
+              </button>
+            </li>
+          ))}
           {results.map((r) => (
             <li key={r.id} className="border-t border-line-soft">
               <button type="button" className="flex min-h-10 w-full justify-between gap-2 py-1 text-left font-sans text-sm hover:bg-paper" onClick={() => onPick(r)}>
@@ -166,8 +186,19 @@ export function IngredientEditor({ mealId, ingredients, onClose }: { mealId: str
         baseQuantity: num(d.quantity),
         baseGrams: grams,
         baseNutrients: scalePer100g(food.per100g, grams),
-        row: { ...d.row, name: d.row.name.trim() || food.description.slice(0, 200), foodReferenceId: food.id, foodDescription: food.description, matchConfidence: null },
+        row: { ...d.row, name: d.row.name.trim() || food.description.slice(0, 200), foodReferenceId: food.id, foodDescription: food.description, matchConfidence: null, savedFoodId: null, savedFoodVersion: null, libraryCandidates: [] },
       };
+    });
+    setMatching(null);
+  };
+
+  /** One of the person's own foods: starts at one serving, or the weight already entered. */
+  const pickOwn = (key: string, f: OwnResult) => {
+    patch(key, (d) => {
+      const row = { ...d.row, name: f.name, unit: "serving", foodReferenceId: null, foodDescription: null, matchConfidence: null, savedFoodId: f.id, savedFoodVersion: f.version, libraryCandidates: [] };
+      const grams = num(d.grams);
+      const servings = f.grams && grams ? grams / f.grams : 1;
+      return { ...d, row, quantity: String(Math.round(servings * 100) / 100), grams: f.grams ? String(round1(f.grams * servings)) : "", baseQuantity: 1, baseGrams: f.grams, baseNutrients: f.nutrients };
     });
     setMatching(null);
   };
@@ -207,7 +238,7 @@ export function IngredientEditor({ mealId, ingredients, onClose }: { mealId: str
             </label>
           </div>
           <p className="font-sans text-xs text-ink-3">
-            {d.row.foodReferenceId ? `Database food: ${d.row.foodDescription ?? d.row.foodReferenceId}` : "Not matched to a database food"} · {fmtKcal(nutrientsOf(d).calories?.value)}
+            {d.row.savedFoodId ? "From your saved foods" : d.row.foodReferenceId ? `Database food: ${d.row.foodDescription ?? d.row.foodReferenceId}` : "Not matched to a database food"} · {fmtKcal(nutrientsOf(d).calories?.value)}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex min-h-10 items-center gap-2 font-sans text-sm">
@@ -221,7 +252,7 @@ export function IngredientEditor({ mealId, ingredients, onClose }: { mealId: str
               Remove
             </Button>
           </div>
-          {matching === d.key && <FoodSearch initial={d.row.name} candidates={d.row.matchCandidates} onPick={(f) => pick(d.key, f)} />}
+          {matching === d.key && <FoodSearch initial={d.row.name} candidates={d.row.matchCandidates} onPick={(f) => pick(d.key, f)} onPickOwn={(f) => pickOwn(d.key, f)} />}
         </fieldset>
       ))}
       <Button onClick={add} disabled={drafts.length >= 40}>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { undecided, WhichFood } from "@/components/meals/which-food";
 import { Annotation, Button, Heading, Input, Label, Sheet, Tag } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api-client";
@@ -24,6 +25,9 @@ async function restore(before: Meal): Promise<Meal> {
         matchConfidence: i.matchConfidence,
         portionNote: i.portionNote,
         included: i.included,
+        savedFoodId: i.savedFoodId,
+        savedFoodVersion: i.savedFoodVersion,
+        libraryCandidates: i.libraryCandidates,
         nutrients: i.nutrients,
         matchCandidates: i.matchCandidates.slice(0, 10),
       })),
@@ -44,6 +48,10 @@ export function SavedStep({ saved, alreadyLogged, showCalories, today, onAnother
   const [summary, setSummary] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const noAi = meal.estimation.provider === "saved_food";
+  const own = meal.ingredients.filter((i) => i.savedFoodId).map((i) => i.name);
+  const fromLabel = meal.source === "label" && !meal.ingredients.some((i) => i.savedFoodId);
 
   async function correct(e: FormEvent) {
     e.preventDefault();
@@ -87,12 +95,17 @@ export function SavedStep({ saved, alreadyLogged, showCalories, today, onAnother
         <p className="font-sans text-sm text-ink-3">{relativeDayLabel(meal.localDate, today)}</p>
         <p className="font-sans tabular text-ink-2">{macroLine(meal.totals, showCalories)}</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Tag>estimate</Tag>
+          <Tag tone={noAi ? "good" : "neutral"}>{noAi ? "no AI used" : "estimate"}</Tag>
           {meal.reviewStatus === "unreviewed" && <Tag tone="warn">unreviewed</Tag>}
         </div>
         {saved.isMock && <Annotation>(mock estimate: AI_PROVIDER=mock)</Annotation>}
+        {own.length > 0 && !noAi && <Annotation>From your foods: {own.join(", ")}</Annotation>}
         {question && <Annotation>? {question}</Annotation>}
       </div>
+
+      {undecided(meal).map((i) => (
+        <WhichFood key={i.id} mealId={meal.id} ingredient={i} onChanged={setMeal} />
+      ))}
 
       <form onSubmit={correct} className="space-y-2">
         <Label htmlFor="log-correction">Something off?</Label>
@@ -114,6 +127,11 @@ export function SavedStep({ saved, alreadyLogged, showCalories, today, onAnother
         <Link className="btn btn-primary" href={`/meals/${meal.id}`}>
           Open meal
         </Link>
+        {fromLabel && (
+          <Link className="btn" href={`/saved?meal=${meal.id}`}>
+            Keep this food for next time
+          </Link>
+        )}
         <Button className="min-h-10" onClick={onAnother}>
           Log another
         </Button>

@@ -56,6 +56,16 @@ export const AiMealEstimateSchema = z.object({
 export type AiMealEstimate = z.infer<typeof AiMealEstimateSchema>;
 export type AiIngredient = z.infer<typeof AiIngredientSchema>;
 
+/** Transcription of a package label. Nothing here is estimated. */
+export const AiLabelSchema = z.object({
+  readable: z.boolean().describe("False when no nutrition panel can be read"),
+  product_name: z.string().max(120).nullable().describe("Product name without the brand"),
+  brand: z.string().max(80).nullable(),
+  serving_size_text: z.string().max(80).nullable().describe("Serving size exactly as printed, e.g. '2/3 cup (55g)'"),
+  nutrients: z.array(AiLabelNutrientSchema).max(40).describe("Per-serving amounts. Keys: calories, protein, carbs, fat, saturated_fat, fiber, sugar, added_sugar, sodium, potassium, calcium, iron, magnesium, zinc, phosphorus, selenium, copper, manganese, iodine, choline, vitamin_a, vitamin_c, vitamin_d, vitamin_e, vitamin_k, thiamin, riboflavin, niacin, pantothenic_acid, vitamin_b6, biotin, folate, vitamin_b12, omega3"),
+});
+export type AiLabel = z.infer<typeof AiLabelSchema>;
+
 export const AiCorrectionSchema = z.object({
   ingredients: z.array(AiIngredientSchema).max(25).describe("The full corrected ingredient list"),
   portion_multiplier: z.number().positive().max(10).describe("Whole-meal multiplier, 1 when unchanged, 0.5 for 'ate half'"),

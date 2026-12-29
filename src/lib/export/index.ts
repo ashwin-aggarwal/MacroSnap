@@ -2,6 +2,7 @@ import "server-only";
 import { NUTRIENT_LIST, type NutrientKey } from "@/lib/nutrients/registry";
 import { getMeal, listMeals } from "@/lib/meals/service";
 import type { Meal } from "@/lib/meals/types";
+import type { SavedFood } from "@/lib/saved-foods/service";
 import type { Db } from "@/lib/supabase/server";
 
 export async function loadMealsForExport(db: Db, userId: string, start: string, end: string): Promise<Meal[]> {
@@ -11,13 +12,14 @@ export async function loadMealsForExport(db: Db, userId: string, start: string, 
   return out;
 }
 
-export function toJsonExport(meals: Meal[], meta: { exportedAt: string; range: { start: string; end: string }; timeZone: string }) {
+export function toJsonExport(meals: Meal[], meta: { exportedAt: string; range: { start: string; end: string }; timeZone: string }, savedFoods: SavedFood[] = []) {
   return {
     app: "MacroSnap",
     exportedAt: meta.exportedAt,
     timeZone: meta.timeZone,
     range: meta.range,
     nutrients: NUTRIENT_LIST.map((n) => ({ key: n.key, name: n.name, unit: n.unitNote ? `${n.unit} ${n.unitNote}` : n.unit })),
+    savedFoods: savedFoods,
     meals: meals.map((m) => ({
       id: m.id,
       eatenAt: m.eatenAt,
@@ -34,7 +36,7 @@ export function toJsonExport(meals: Meal[], meta: { exportedAt: string; range: {
       portionMultiplier: m.portionMultiplier,
       estimation: { provider: m.estimation.provider, model: m.estimation.model, isMock: m.estimation.isMock, confidence: m.estimation.confidence, assumptions: m.estimation.assumptions },
       totals: m.totals,
-      ingredients: m.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit, grams: i.grams, gramsSource: i.gramsSource, foodReferenceId: i.foodReferenceId, foodDescription: i.foodDescription, matchConfidence: i.matchConfidence, included: i.included, nutrients: i.nutrients })),
+      ingredients: m.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit, grams: i.grams, gramsSource: i.gramsSource, foodReferenceId: i.foodReferenceId, foodDescription: i.foodDescription, matchConfidence: i.matchConfidence, savedFoodId: i.savedFoodId, savedFoodVersion: i.savedFoodVersion, included: i.included, nutrients: i.nutrients })),
       photos: m.photos.map((p) => ({ id: p.id, width: p.width, height: p.height })),
     })),
   };

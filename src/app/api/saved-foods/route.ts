@@ -20,6 +20,19 @@ export const SavedFoodBody = z.object({
     .max(40)
     .default([]),
   nutrients: NutrientMapSchema.optional(),
+  brand: z.string().max(80).nullable().default(null),
+  barcode: z.string().regex(/^\d{8,14}$/).nullable().default(null),
+  aliases: z.array(z.string().max(80)).max(10).default([]),
+  isStaple: z.boolean().default(false),
+  isFavorite: z.boolean().default(false),
+  servingAmount: z.number().positive().nullable().default(null),
+  servingUnit: z.string().max(32).nullable().default(null),
+  servingMl: z.number().positive().nullable().default(null),
+  dataSource: z.enum(["label", "barcode", "usda", "recipe", "meal", "manual"]).optional(),
+  sourceDetail: z.record(z.string().max(40), z.union([z.string().max(300), z.number(), z.null()])).default({}),
+  verified: z.boolean().default(false),
+  photoId: z.string().uuid().nullable().default(null),
+  sourceMealId: z.string().uuid().nullable().default(null),
 });
 
 export async function GET() {

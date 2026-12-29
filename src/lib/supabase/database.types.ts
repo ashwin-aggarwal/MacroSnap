@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "cached_summaries": {
+            "barcode_products": {
+                  Row: {
+                    "barcode": string,"fetched_at": string,"product": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "barcode": string,"fetched_at"?: string,"product"?: Json | null
+                  }
+                  Update: {
+                    "barcode"?: string,"fetched_at"?: string,"product"?: Json | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"cached_summaries": {
                   Row: {
                     "content": NonNullable<Json>,"created_at": string,"data_revision": number,"id": string,"kind": string,"mode": Database["public"]['Enums']["summary_mode"],"model": string,"prompt_version": string,"provider": string,"question_key": string,"range_end": string,"range_start": string,"user_id": string
                   }
@@ -83,6 +97,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "dashboard_widgets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"food_lookups": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"outcome": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": string,"outcome": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"outcome"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "food_lookups_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -183,14 +217,14 @@ isOneToOne: false
                   ]
                 },"meal_ingredients": {
                   Row: {
-                    "created_at": string,"food_reference_id": string | null,"grams": number | null,"grams_source": Database["public"]['Enums']["nutrient_source"],"id": string,"included": boolean,"match_candidates": NonNullable<Json>,"match_confidence": number | null,"meal_id": string,"name": string,"portion_note": string | null,"position": number,"quantity": number | null,"unit": string | null,"user_id": string
+                    "created_at": string,"food_reference_id": string | null,"grams": number | null,"grams_source": Database["public"]['Enums']["nutrient_source"],"id": string,"included": boolean,"library_candidates": NonNullable<Json>,"match_candidates": NonNullable<Json>,"match_confidence": number | null,"meal_id": string,"name": string,"portion_note": string | null,"position": number,"quantity": number | null,"saved_food_id": string | null,"saved_food_version": number | null,"unit": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"food_reference_id"?: string | null,"grams"?: number | null,"grams_source"?: Database["public"]['Enums']["nutrient_source"],"id"?: string,"included"?: boolean,"match_candidates"?: NonNullable<Json>,"match_confidence"?: number | null,"meal_id": string,"name": string,"portion_note"?: string | null,"position"?: number,"quantity"?: number | null,"unit"?: string | null,"user_id": string
+                    "created_at"?: string,"food_reference_id"?: string | null,"grams"?: number | null,"grams_source"?: Database["public"]['Enums']["nutrient_source"],"id"?: string,"included"?: boolean,"library_candidates"?: NonNullable<Json>,"match_candidates"?: NonNullable<Json>,"match_confidence"?: number | null,"meal_id": string,"name": string,"portion_note"?: string | null,"position"?: number,"quantity"?: number | null,"saved_food_id"?: string | null,"saved_food_version"?: number | null,"unit"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"food_reference_id"?: string | null,"grams"?: number | null,"grams_source"?: Database["public"]['Enums']["nutrient_source"],"id"?: string,"included"?: boolean,"match_candidates"?: NonNullable<Json>,"match_confidence"?: number | null,"meal_id"?: string,"name"?: string,"portion_note"?: string | null,"position"?: number,"quantity"?: number | null,"unit"?: string | null,"user_id"?: string
+                    "created_at"?: string,"food_reference_id"?: string | null,"grams"?: number | null,"grams_source"?: Database["public"]['Enums']["nutrient_source"],"id"?: string,"included"?: boolean,"library_candidates"?: NonNullable<Json>,"match_candidates"?: NonNullable<Json>,"match_confidence"?: number | null,"meal_id"?: string,"name"?: string,"portion_note"?: string | null,"position"?: number,"quantity"?: number | null,"saved_food_id"?: string | null,"saved_food_version"?: number | null,"unit"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -204,6 +238,12 @@ isOneToOne: false
       columns: ["meal_id"]
 isOneToOne: false
       referencedRelation: "meals"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "meal_ingredients_saved_food_id_fkey"
+      columns: ["saved_food_id"]
+isOneToOne: false
+      referencedRelation: "saved_foods"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "meal_ingredients_user_id_fkey"
@@ -365,16 +405,42 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"saved_foods": {
+                },"saved_food_versions": {
                   Row: {
-                    "created_at": string,"id": string,"kind": Database["public"]['Enums']["saved_food_kind"],"last_used_at": string | null,"name": string,"notes": string | null,"nutrients": NonNullable<Json>,"serving_grams": number | null,"serving_label": string,"servings_per_recipe": number,"source_meal_id": string | null,"updated_at": string,"use_count": number,"user_id": string
+                    "id": string,"replaced_at": string,"saved_food_id": string,"snapshot": NonNullable<Json>,"user_id": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["saved_food_kind"],"last_used_at"?: string | null,"name": string,"notes"?: string | null,"nutrients"?: NonNullable<Json>,"serving_grams"?: number | null,"serving_label"?: string,"servings_per_recipe"?: number,"source_meal_id"?: string | null,"updated_at"?: string,"use_count"?: number,"user_id": string
+                    "id"?: string,"replaced_at"?: string,"saved_food_id": string,"snapshot": NonNullable<Json>,"user_id": string,"version": number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["saved_food_kind"],"last_used_at"?: string | null,"name"?: string,"notes"?: string | null,"nutrients"?: NonNullable<Json>,"serving_grams"?: number | null,"serving_label"?: string,"servings_per_recipe"?: number,"source_meal_id"?: string | null,"updated_at"?: string,"use_count"?: number,"user_id"?: string
+                    "id"?: string,"replaced_at"?: string,"saved_food_id"?: string,"snapshot"?: NonNullable<Json>,"user_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "saved_food_versions_saved_food_id_fkey"
+      columns: ["saved_food_id"]
+isOneToOne: false
+      referencedRelation: "saved_foods"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "saved_food_versions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"saved_foods": {
+                  Row: {
+                    "aliases": (string)[],"barcode": string | null,"brand": string | null,"created_at": string,"data_source": string,"id": string,"is_favorite": boolean,"is_staple": boolean,"kind": Database["public"]['Enums']["saved_food_kind"],"label_photo_path": string | null,"last_used_at": string | null,"name": string,"notes": string | null,"nutrients": NonNullable<Json>,"serving_amount": number | null,"serving_grams": number | null,"serving_label": string,"serving_ml": number | null,"serving_unit": string | null,"servings_per_recipe": number,"source_detail": NonNullable<Json>,"source_meal_id": string | null,"updated_at": string,"use_count": number,"user_id": string,"verified_at": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aliases"?: (string)[],"barcode"?: string | null,"brand"?: string | null,"created_at"?: string,"data_source"?: string,"id"?: string,"is_favorite"?: boolean,"is_staple"?: boolean,"kind"?: Database["public"]['Enums']["saved_food_kind"],"label_photo_path"?: string | null,"last_used_at"?: string | null,"name": string,"notes"?: string | null,"nutrients"?: NonNullable<Json>,"serving_amount"?: number | null,"serving_grams"?: number | null,"serving_label"?: string,"serving_ml"?: number | null,"serving_unit"?: string | null,"servings_per_recipe"?: number,"source_detail"?: NonNullable<Json>,"source_meal_id"?: string | null,"updated_at"?: string,"use_count"?: number,"user_id": string,"verified_at"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "aliases"?: (string)[],"barcode"?: string | null,"brand"?: string | null,"created_at"?: string,"data_source"?: string,"id"?: string,"is_favorite"?: boolean,"is_staple"?: boolean,"kind"?: Database["public"]['Enums']["saved_food_kind"],"label_photo_path"?: string | null,"last_used_at"?: string | null,"name"?: string,"notes"?: string | null,"nutrients"?: NonNullable<Json>,"serving_amount"?: number | null,"serving_grams"?: number | null,"serving_label"?: string,"serving_ml"?: number | null,"serving_unit"?: string | null,"servings_per_recipe"?: number,"source_detail"?: NonNullable<Json>,"source_meal_id"?: string | null,"updated_at"?: string,"use_count"?: number,"user_id"?: string,"verified_at"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -411,6 +477,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"usda_queries": {
+                  Row: {
+                    "fetched_at": string,"food_ids": (string)[],"query": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fetched_at"?: string,"food_ids"?: (string)[],"query": string
+                  }
+                  Update: {
+                    "fetched_at"?: string,"food_ids"?: (string)[],"query"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"user_preferences": {
                   Row: {
                     "cloud_summaries_opt_in": boolean,"created_at": string,"custom_targets": NonNullable<Json>,"daily_request_limit": number,"enabled_nutrients": (string)[],"local_ai_model": string | null,"meal_type_boundaries": NonNullable<Json>,"monthly_spend_limit_usd": number,"reference_system": string,"review_before_save": boolean,"show_calories": boolean,"summary_mode": Database["public"]['Enums']["summary_mode"],"theme": string,"updated_at": string,"user_id": string
@@ -445,6 +525,12 @@ isOneToOne: true
                            },
 "replace_dashboard":
 { Args: { "p_only_if_missing"?: boolean,"p_preset": string,"p_widgets": Json }; Returns: string
+                           },
+"touch_saved_foods":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"update_saved_food":
+{ Args: { "p_food": Json,"p_id": string,"p_ingredients": Json }; Returns: undefined
                            }
           }
           Enums: {

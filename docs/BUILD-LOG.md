@@ -22,3 +22,10 @@ Purpose: survive context resets. Update as work lands.
 - Fixed: period queries silently stopped at 1,000 rows (insights, spending limit, exports); first-visit dashboard crash; unsafe login redirect; refusals shown as summaries.
 - Added: Content-Security-Policy with nonces (`src/lib/http/csp.ts`), `scripts/deploy.mjs`, README, DEPLOYMENT, AUDIT.
 - Next: Supabase and Vercel logins, then `npm run deploy`. Nothing committed or pushed.
+
+## Personal food library (2026-12-29)
+
+- Extends saved foods; no second system. New tables: `saved_food_versions`, `food_lookups`, `usda_queries`, `barcode_products` (migration `20261230000000_food_library.sql`).
+- Rules and arithmetic are in `src/lib/library/`. The AI is told the names of staples, never their numbers.
+- A database trigger keeps the old version of a food on every edit. Meals hold their own copy of the numbers.
+- Found with the real model and fixed: a two-column label ran out of output tokens; a picked staple with an amount was listed twice; text meals were counted as label scans on the usage page; tokens spent on unusable answers were not counted.

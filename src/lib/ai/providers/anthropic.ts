@@ -31,17 +31,18 @@ export class AnthropicProvider implements AiProvider {
           max_tokens: req.maxOutputTokens,
           system: req.system,
           messages: [{ role: "user", content }],
-          output_config: { format: zodOutputFormat(req.schema), effort: "low" },
+          output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "low" },
         },
         { timeout: req.timeoutMs ?? 60_000 },
       );
-      if (response.stop_reason === "refusal") throw new AiProviderError("The model declined this request.", "refused");
+      const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
+      if (response.stop_reason === "refusal") throw new AiProviderError("The model declined this request.", "refused", false, usage);
       if (response.stop_reason !== "end_turn" || !response.parsed_output) {
-        throw new AiProviderError(`No usable output (stop_reason=${response.stop_reason})`, "invalid_response", true);
+        throw new AiProviderError(`No usable output (stop_reason=${response.stop_reason})`, "invalid_response", true, usage);
       }
       return {
         data: response.parsed_output as T,
-        usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
+        usage,
         provider: "anthropic",
         model: this.model,
         latencyMs: Date.now() - start,

@@ -193,15 +193,21 @@ test("summary mode can be switched to local and back", async ({ page }) => {
 
 test("saved food logs without AI, and export contains it", async ({ page }) => {
   await login(page);
-  const usage = async () => ((await (await page.request.get("/api/usage")).json()) as { usage?: { month: { requests: number } }; month?: { requests: number } });
-  const before = JSON.stringify(await usage());
+  type Usage = { month: { requests: number }; recent: unknown[]; foods: { mealsWithoutAi: number } };
+  const usage = async () => {
+    const body = (await (await page.request.get("/api/usage")).json()) as Usage & { usage?: Usage };
+    const { month, recent, foods } = body.usage ?? body;
+    return { ai: JSON.stringify({ month, recent }), withoutAi: foods.mealsWithoutAi };
+  };
+  const before = await usage();
   const created = await page.request.post("/api/saved-foods", { data: { name: "Test shake", nutrients: { protein: { value: 30, source: "user" }, calories: { value: 200, source: "user" } } } });
   expect(created.status()).toBe(201);
   const { food } = (await created.json()) as { food: { id: string } };
   await page.goto("/saved");
   await page.getByTestId(`saved-log-${food.id}`).click();
-  await expect(page.getByText(/logged/i).first()).toBeVisible();
-  expect(JSON.stringify(await usage())).toBe(before);
+  await expect(page.getByText("Logged Test shake.")).toBeVisible();
+  // The AI log is unchanged (mock requests would show in it too), and the meal is counted as one that needed none.
+  await expect.poll(usage).toEqual({ ai: before.ai, withoutAi: before.withoutAi + 1 });
   const json = await page.request.get("/api/export?format=json");
   expect(json.headers()["content-disposition"]).toContain("attachment");
   expect(await json.text()).toContain("Test shake");

@@ -45,6 +45,11 @@ export interface IngredientInput {
   included?: boolean;
   /** Nutrients for the ingredient's full stated amount (already scaled to grams). */
   nutrients: NutrientMap;
+  /** The saved food, and the version of it, these numbers were copied from. */
+  savedFoodId?: string | null;
+  savedFoodVersion?: number | null;
+  /** Saved foods this might be, for the person to choose from. */
+  libraryCandidates?: { id: string; name: string }[];
 }
 
 export interface EstimationAssumption {

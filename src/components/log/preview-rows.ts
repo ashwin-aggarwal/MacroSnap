@@ -57,12 +57,17 @@ export function toIngredient(row: Row): IngredientInput {
     matchConfidence: o.matchConfidence ?? null,
     portionNote: o.portionNote ?? null,
     included: row.included,
+    savedFoodId: o.savedFoodId ?? null,
+    savedFoodVersion: o.savedFoodVersion ?? null,
+    // Still undecided: the question is asked on the saved meal, where one tap answers it.
+    libraryCandidates: o.libraryCandidates,
     nutrients: factor === 1 ? o.nutrients : scaleNutrients(o.nutrients, factor),
   };
 }
 
 /** Where this ingredient's numbers come from. */
 export function provenance(o: ResolvedIngredient): { text: string; tone: "good" | "warn" | "info" } {
+  if (o.savedFoodId) return { text: "from your saved foods", tone: "good" };
   const sources = new Set(Object.values(o.nutrients).map((n) => n?.source));
   if (sources.has("database")) {
     const match = o.matchCandidates.find((c) => c.id === o.foodReferenceId);

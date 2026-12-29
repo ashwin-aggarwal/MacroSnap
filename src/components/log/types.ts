@@ -1,4 +1,5 @@
 import type { NutrientKey } from "@/lib/nutrients/registry";
+import type { PickableFood } from "./staple-picker";
 
 export interface LogFlowProps {
   reviewDefault: boolean;
@@ -6,6 +7,8 @@ export interface LogFlowProps {
   enabledNutrients: NutrientKey[];
   timeZone: string;
   today: string;
+  /** The person's saved foods, most recently used first. */
+  foods: PickableFood[];
 }
 
 export type Mode = "photo" | "label" | "text";

@@ -13,12 +13,12 @@ export function fmtKcal(value: number | null | undefined): string {
 export const SOURCE_LABEL: Record<NutrientSource, string> = {
   user: "entered by you",
   label: "from a nutrition label",
-  database: "USDA database",
+  database: "food database",
   ai: "AI estimate",
   unknown: "unknown",
 };
 
-export const SOURCE_SHORT: Record<NutrientSource, string> = { user: "you", label: "label", database: "USDA", ai: "AI", unknown: "?" };
+export const SOURCE_SHORT: Record<NutrientSource, string> = { user: "you", label: "label", database: "database", ai: "AI", unknown: "?" };
 
 export function coverageLabel(totals: AggregatedTotals, key: NutrientKey): string {
   const t = totals[key];
