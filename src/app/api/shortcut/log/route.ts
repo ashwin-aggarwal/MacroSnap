@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { errorResponse, HttpError } from "@/lib/http/errors";
 import { lookupIdempotent, requestFingerprint, storeIdempotent } from "@/lib/http/idempotency";
 import { rateLimit } from "@/lib/http/ratelimit";
-import { MAX_PHOTOS_PER_MEAL, MAX_UPLOAD_BYTES } from "@/lib/images/process";
 import { logMeal } from "@/lib/meals/log";
+import { readShortcutInput } from "@/lib/shortcuts/parse";
 import { resolveToken } from "@/lib/shortcuts/tokens";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { contextForUserId } from "@/lib/user/context";
@@ -13,8 +13,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 /**
- * iOS Shortcuts endpoint. Bearer token auth (hashed, revocable), multipart
- * form with `photo` (file, optional) and `note` (text, optional).
+ * iOS Shortcuts endpoint. Bearer token auth (hashed, revocable). Send a
+ * multipart form with `photo` (file) and/or `note` (text); other shapes are
+ * accepted too, see readShortcutInput.
  * Optional `Idempotency-Key` header makes retries safe.
  */
 export async function POST(req: NextRequest) {
@@ -31,30 +32,8 @@ export async function POST(req: NextRequest) {
     if (!cred.scopes.includes("meals:write")) throw new HttpError(403, "Token cannot log meals", "forbidden");
     const ctx = await contextForUserId(admin, cred.userId);
 
-    const photos: Buffer[] = [];
-    let note = "";
-    const contentType = req.headers.get("content-type") ?? "";
-    if (contentType.includes("multipart/form-data")) {
-      const form = await req.formData();
-      for (const [k, v] of form.entries()) {
-        if (typeof v === "string") {
-          if (k === "note" || k === "context" || k === "text") note = v;
-        } else if (photos.length < MAX_PHOTOS_PER_MEAL) {
-          if (v.size > MAX_UPLOAD_BYTES) throw new HttpError(413, "Photo too large (12 MB max)", "too_large");
-          photos.push(Buffer.from(await v.arrayBuffer()));
-        }
-      }
-    } else if (contentType.includes("application/json")) {
-      const body = (await req.json().catch(() => ({}))) as { note?: string; text?: string };
-      note = body.note ?? body.text ?? "";
-    } else if (contentType.startsWith("image/")) {
-      const buf = Buffer.from(await req.arrayBuffer());
-      if (buf.length > MAX_UPLOAD_BYTES) throw new HttpError(413, "Photo too large (12 MB max)", "too_large");
-      photos.push(buf);
-      note = req.headers.get("x-note") ?? "";
-    }
-    note = note.trim().slice(0, 1000);
-    if (!photos.length && !note) throw new HttpError(400, "Send a photo, a note, or both.", "empty");
+    const { photos, note, received } = await readShortcutInput(req);
+    if (!photos.length && !note) throw new HttpError(400, `Send a photo, a note, or both. Received: ${received}.`, "empty");
 
     const idemKey = req.headers.get("idempotency-key")?.slice(0, 120) ?? null;
     const fingerprint = requestFingerprint([note, ...photos]);
