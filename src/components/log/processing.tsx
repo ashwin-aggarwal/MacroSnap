@@ -16,7 +16,7 @@ export function Processing({ hasPhotos }: { hasPhotos: boolean }) {
 
   return (
     <Sheet className="ruled text-center">
-      <p role="status" aria-live="polite" className="py-8 font-hand text-3xl text-ink-2">
+      <p role="status" aria-live="polite" className="py-8 font-hand text-2xl text-ink-2">
         {steps[step]}
       </p>
     </Sheet>

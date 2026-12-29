@@ -35,7 +35,7 @@ export function ProbeChecklist({ initial }: { initial: DiagnosticItem[] }) {
       <ul className="divide-y divide-line-soft">
         {items.map((i) => (
           <li key={i.key} className="flex gap-3 py-2">
-            <span aria-hidden className={`w-5 shrink-0 text-center font-hand text-2xl font-bold leading-none ${MARKS[i.status].color}`}>
+            <span aria-hidden className={`w-5 shrink-0 text-center font-hand text-xl font-bold leading-none ${MARKS[i.status].color}`}>
               {MARKS[i.status].mark}
             </span>
             <div className="min-w-0 font-sans text-sm">

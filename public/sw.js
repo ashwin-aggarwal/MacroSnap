@@ -3,7 +3,7 @@
  * API responses, Supabase requests, signed photo URLs and signed-in pages are
  * never stored. Bump VERSION when a shell file changes.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const PREFIX = "macrosnap-shell-";
 const CACHE = PREFIX + VERSION;
 const SHELL = ["/offline", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/maskable-512.png", "/icons/apple-touch-icon.png"];

@@ -201,8 +201,8 @@ function SortableWidget({ widget, editing, title, controls, children }: { widget
       data-testid={`widget-${widget.type}`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h2 className="font-hand text-2xl font-semibold leading-tight">
-          <span className="heading-rule">{title}</span>
+        <h2 className="font-hand text-xl font-semibold leading-tight">
+          {title}
           {widget.hidden && <span className="ml-2 font-sans text-xs text-ink-3">hidden</span>}
         </h2>
         {editing && (

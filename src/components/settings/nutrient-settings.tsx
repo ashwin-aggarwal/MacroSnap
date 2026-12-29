@@ -57,7 +57,7 @@ export function NutrientSettings({ enabled, customTargets, showCalories, referen
       <NutrientCheckboxes selected={selected} onChange={setSelected} />
 
       <div>
-        <h3 className="font-hand text-xl font-semibold">Daily targets</h3>
+        <h3 className="font-hand text-lg font-semibold">Daily targets</h3>
         <p className="font-sans text-xs text-ink-3">Leave a box blank to use the FDA Daily Value. These are label references for the general population, not personal medical requirements.</p>
         {list.length === 0 ? (
           <p className="mt-2 font-sans text-sm text-ink-3">No nutrients are switched on.</p>
@@ -95,7 +95,7 @@ export function NutrientSettings({ enabled, customTargets, showCalories, referen
       </div>
 
       <fieldset>
-        <legend className="font-hand text-xl font-semibold">Meal times</legend>
+        <legend className="font-hand text-lg font-semibold">Meal times</legend>
         <p className="font-sans text-xs text-ink-3">A new meal is labelled by when it starts. Times after the snack start and before breakfast count as snack.</p>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {MEALS.map((m) => (

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const LINKS = [
-  { href: "/", label: "Dashboard", icon: "▦" },
+  { href: "/", label: "Today", icon: "▦" },
   { href: "/journal", label: "Journal", icon: "☰" },
   { href: "/log", label: "Log", icon: "+", primary: true },
   { href: "/insights", label: "Insights", icon: "?" },
@@ -20,7 +20,7 @@ export function NavLinks() {
   return (
     <>
       {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} className={`px-3 py-1.5 font-sans text-sm ${isActive(path, l.href) ? "border-b-2 border-forest text-ink" : "text-ink-3 hover:text-ink"} ${l.primary ? "btn btn-primary btn-sm ml-2 border-b-0" : ""}`} aria-current={isActive(path, l.href) ? "page" : undefined}>
+        <Link key={l.href} href={l.href} className={`px-3 py-1.5 font-sans text-sm ${isActive(path, l.href) ? "hl text-ink" : "text-ink-2 hover:text-ink"} ${l.primary ? "btn btn-primary btn-sm ml-2" : ""}`} aria-current={isActive(path, l.href) ? "page" : undefined}>
           {l.primary ? "+ Log a meal" : l.label}
         </Link>
       ))}
@@ -48,7 +48,7 @@ export function MobileNav() {
         {LINKS.map((l) =>
           l.primary ? (
             <Link key={l.href} href={l.href} className="flex flex-col items-center" aria-label="Log a meal">
-              <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full border-2 border-forest bg-forest font-hand text-3xl font-bold text-paper shadow-md dark:text-[#1d2119]">+</span>
+              <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full border-2 border-ink bg-hl font-hand text-3xl text-ink shadow-md">+</span>
               <span className="mt-0.5 font-sans text-[0.65rem] text-ink-2">Log</span>
             </Link>
           ) : (

@@ -1,63 +1,72 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------------
-   MacroSnap design tokens: a scientific field notebook.
-   Light = cream paper with charcoal ink. Dark = charcoal notebook with chalky ink.
+   MacroSnap design tokens: a spiral sketchbook.
+   Light = dotted cream paper with pencil. Dark = charcoal paper with soft white pencil.
    ------------------------------------------------------------------------ */
 :root {
-  --paper: #f3efe4;
-  --paper-2: #e8e2d3;
-  --paper-3: #ddd6c4;
-  --ink: #292d27;
-  --ink-2: #4a4f46;
-  --ink-3: #6f7469;
-  --ink-faint: #9a9d92;
-  --line: #c4beae;
-  --line-soft: #d9d3c2;
-  --rule: rgba(64, 84, 60, 0.16);
-  --forest: #40543c;
-  --forest-ink: #2f3f2c;
-  --olive: #7d8661;
-  --rust: #a06545;
-  --rust-ink: #7f4d33;
+  --desk: #cbbca4;
+  --paper: #f8f5ee;
+  --paper-2: #efeae0;
+  --paper-3: #e4ddcf;
+  --dot: #d5d0c4;
+  --ink: #3b3b40;
+  --ink-2: #4d4d54;
+  --ink-3: #65656c;
+  --ink-faint: #85827c;
+  --line: #b5b0a5;
+  --line-soft: #d3cec2;
+  --rule: rgba(59, 59, 64, 0.1);
+  /* The names below are kept from the first theme; the colours are pencil, highlighter and red pencil. */
+  --forest: #55555c;
+  --forest-ink: #3b3b40;
+  --olive: #6b6758;
+  --rust: #b8443b;
+  --rust-ink: #97342c;
   --brown: #6b4f3a;
-  --mustard: #b08a3c;
-  --highlight: rgba(176, 138, 60, 0.22);
-  --danger: #8f3b2e;
-  --success: #40543c;
-  --focus: #40543c;
-  --shadow: 0 1px 0 rgba(41, 45, 39, 0.08), 0 6px 18px -12px rgba(41, 45, 39, 0.35);
-  --radius: 2px;
-  --grid: rgba(41, 45, 39, 0.08);
-  --grid-strong: rgba(41, 45, 39, 0.16);
+  --mustard: #8a6414;
+  --hl: #ffd98a;
+  --highlight: rgba(255, 205, 110, 0.6);
+  --hatch: #55555c;
+  --tape: rgba(236, 222, 160, 0.8);
+  --print: #ffffff;
+  --danger: #a83a31;
+  --success: #3b3b40;
+  --focus: #b8443b;
+  --shadow: 0 3px 7px -3px rgba(41, 41, 45, 0.35);
+  --radius: 14px 6px 16px 5px / 6px 15px 5px 16px;
   color-scheme: light;
 }
 
 .dark {
-  --paper: #23261f;
-  --paper-2: #2b2f27;
-  --paper-3: #343931;
-  --ink: #ebe6d6;
-  --ink-2: #cdc8b7;
-  --ink-3: #a8a496;
-  --ink-faint: #7c7a6e;
-  --line: #4b5044;
-  --line-soft: #3b4037;
-  --rule: rgba(205, 200, 183, 0.1);
-  --forest: #9fb48f;
-  --forest-ink: #b7c8a8;
-  --olive: #a3ab82;
-  --rust: #d08a66;
-  --rust-ink: #e0a585;
+  --desk: #151517;
+  --paper: #262629;
+  --paper-2: #2f2f33;
+  --paper-3: #3a3a3f;
+  --dot: #3d3d42;
+  --ink: #cdc8bb;
+  --ink-2: #bab5a9;
+  --ink-3: #a19d93;
+  --ink-faint: #827f78;
+  --line: #66645f;
+  --line-soft: #47464a;
+  --rule: rgba(205, 200, 187, 0.12);
+  --forest: #aca89d;
+  --forest-ink: #cdc8bb;
+  --olive: #b0ab98;
+  --rust: #d98a7e;
+  --rust-ink: #e3a298;
   --brown: #b89a7e;
-  --mustard: #d1ad5d;
-  --highlight: rgba(209, 173, 93, 0.22);
-  --danger: #d9846f;
-  --success: #9fb48f;
-  --focus: #9fb48f;
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
-  --grid: rgba(235, 230, 214, 0.07);
-  --grid-strong: rgba(235, 230, 214, 0.14);
+  --mustard: #cfae6a;
+  --hl: #5f5230;
+  --highlight: rgba(140, 118, 58, 0.55);
+  --hatch: #aca89d;
+  --tape: rgba(190, 180, 140, 0.4);
+  --print: #d6d1c4;
+  --danger: #dd8f83;
+  --success: #cdc8bb;
+  --focus: #d98a7e;
+  --shadow: 0 3px 8px -3px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
@@ -80,9 +89,15 @@
   --color-mustard: var(--mustard);
   --color-danger: var(--danger);
   --color-success: var(--success);
-  --font-hand: var(--font-hand), "Segoe Print", "Bradley Hand", cursive;
-  --font-serif: var(--font-serif), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-hl: var(--hl);
+  /* One handwriting for everything; the three names stay so components can keep their roles. */
+  --font-hand: var(--font-pencil), "Segoe Print", "Bradley Hand", cursive;
+  --font-serif: var(--font-pencil), "Segoe Print", "Bradley Hand", cursive;
+  --font-sans: var(--font-pencil), "Segoe Print", "Bradley Hand", cursive;
+  --text-xs: 0.82rem;
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.92rem;
+  --text-sm--line-height: 1.35rem;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --radius-sm: 2px;
   --radius-md: 3px;
@@ -94,15 +109,17 @@ html {
   background: var(--paper);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
+  /* The handwriting has one weight; a fake bold smears it. */
+  font-synthesis-weight: none;
 }
 
 body {
-  font-family: var(--font-serif);
+  font-family: var(--font-pencil), "Segoe Print", "Bradley Hand", cursive;
   font-size: 16px;
   line-height: 1.5;
   background-color: var(--paper);
-  /* subtle paper grain */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: radial-gradient(circle, var(--dot) 1.3px, transparent 1.6px);
+  background-size: 28px 28px;
   color: var(--ink);
   min-height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
@@ -117,38 +134,17 @@ body {
   outline-offset: 2px;
 }
 
-/* Handwritten headings */
-.font-hand {
-  font-family: var(--font-hand);
+.font-semibold,
+.font-bold,
+b,
+strong {
+  -webkit-text-stroke: 0.35px currentColor;
 }
-.font-serif {
-  font-family: var(--font-serif);
-}
-.font-sans {
-  font-family: var(--font-sans);
+.pencil {
+  filter: url(#pencil);
 }
 .tabular {
   font-variant-numeric: tabular-nums;
-}
-
-/* Underlined heading with a slightly uneven hand-drawn rule */
-.heading-rule {
-  position: relative;
-  display: inline-block;
-  padding-bottom: 2px;
-}
-.heading-rule::after {
-  content: "";
-  position: absolute;
-  left: -2px;
-  right: -4px;
-  bottom: -2px;
-  height: 6px;
-  /* A mask, because an image cannot inherit the theme colour. */
-  background: var(--ink);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.5 C 30 2, 60 5, 90 3 S 150 1.5, 199 3.2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;
-  mask-size: 100% 100%;
-  opacity: 0.9;
 }
 
 /* Notebook ruled paper for lists and sheets */
@@ -157,26 +153,28 @@ body {
   background-origin: content-box;
 }
 
-/* Graph paper for chart backgrounds */
+/* Dotted paper behind charts */
 .graph-paper {
-  background-color: var(--paper-2);
-  background-image:
-    linear-gradient(to right, var(--grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid) 1px, transparent 1px),
-    linear-gradient(to right, var(--grid-strong) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-strong) 1px, transparent 1px);
-  background-size:
-    12px 12px,
-    12px 12px,
-    60px 60px,
-    60px 60px;
+  background: var(--paper) radial-gradient(circle, var(--dot) 1.1px, transparent 1.4px) 0 0 / 14px 14px;
+  border-radius: var(--radius);
 }
 
-/* A sheet of paper: thin border, square corners, faint shadow */
+/* Highlighter behind text */
+.hl {
+  display: inline-block;
+  background: var(--hl);
+  border-radius: 3px;
+  padding: 0 7px;
+}
+
+/* A drawn box: pencil line, uneven corners */
 .sheet {
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: var(--radius);
+}
+dialog.sheet {
+  border-color: var(--ink);
   box-shadow: var(--shadow);
 }
 .sheet-2 {
@@ -205,22 +203,57 @@ body {
   stroke-linejoin: round;
 }
 
-/* Photo with a thin mounted-print border */
+/* A real photo, printed and stuck in */
 .photo-print {
-  border: 1px solid var(--line);
-  padding: 3px;
-  background: var(--paper);
+  position: relative;
+  background: var(--print);
+  padding: 5px 5px 13px;
   box-shadow: var(--shadow);
+  color: #3b3b40;
+}
+.taped::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 20px);
+  top: -9px;
+  width: 40px;
+  height: 17px;
+  background: var(--tape);
+  transform: rotate(-4deg);
+}
+.photo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  padding: 6px;
+  border: 1.6px dashed var(--ink-3);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink-3);
+  font-size: 0.88rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.photo-empty:hover,
+.photo-empty:focus-within {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.photo-empty:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* Inputs */
 .field {
   width: 100%;
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1.5px solid var(--line);
+  border-radius: 8px 4px 9px 3px / 4px 9px 3px 8px;
   padding: 0.55rem 0.7rem;
-  font-family: var(--font-sans);
+  font-family: inherit;
   font-size: 16px; /* prevents iOS zoom */
   color: var(--ink);
 }
@@ -241,11 +274,12 @@ body {
   gap: 0.4rem;
   min-height: 2.5rem;
   padding: 0.45rem 0.95rem;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
+  --edge: var(--ink);
+  --fill: var(--paper);
+  border: 0;
   background: transparent;
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: inherit;
   font-size: 0.92rem;
   font-weight: 500;
   cursor: pointer;
@@ -255,7 +289,19 @@ body {
   touch-action: manipulation;
 }
 .btn:hover {
-  background: var(--paper-2);
+  --fill: var(--paper-3);
+}
+/* The drawn edge sits on its own layer so only the line wobbles, not the words. */
+.btn::before,
+.chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--edge);
+  border-radius: 12px 5px 14px 6px / 6px 13px 5px 14px;
+  background: var(--fill);
+  filter: url(#rough);
 }
 .btn:active {
   transform: translateY(1px);
@@ -265,25 +311,18 @@ body {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--forest);
-  border-color: var(--forest);
-  color: var(--paper);
+  --fill: var(--hl);
 }
 .btn-primary:hover {
-  background: var(--forest-ink);
-}
-.dark .btn-primary {
-  color: #1d2119;
+  --fill: var(--highlight);
 }
 .btn-danger {
-  border-color: var(--danger);
+  --edge: var(--danger);
   color: var(--danger);
 }
-.btn-danger:hover {
-  background: rgba(143, 59, 46, 0.08);
-}
 .btn-ghost {
-  border-color: transparent;
+  --edge: transparent;
+  --fill: transparent;
 }
 .btn-sm {
   min-height: 2rem;
@@ -291,23 +330,32 @@ body {
   font-size: 0.82rem;
 }
 
+/* In a layer, so a component can still place a button with absolute or fixed. */
+@layer components {
+  .btn,
+  .chip {
+    position: relative;
+    isolation: isolate;
+  }
+}
+
 /* Chips */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.15rem 0.5rem;
-  font-family: var(--font-sans);
+  --edge: var(--line);
+  --fill: var(--paper);
+  padding: 0.15rem 0.6rem;
+  font-family: inherit;
   font-size: 0.78rem;
   color: var(--ink-2);
-  background: var(--paper);
+  cursor: pointer;
 }
 .chip-active {
-  border-color: var(--forest);
-  color: var(--forest-ink);
-  background: var(--rule);
+  --edge: var(--ink);
+  --fill: var(--hl);
+  color: var(--ink);
 }
 
 /* Utilities */
@@ -322,13 +370,13 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 .annotation {
-  font-family: var(--font-hand);
+  font-family: inherit;
   color: var(--ink-3);
   font-size: 0.95rem;
   line-height: 1.25;
 }
 .caps {
-  font-family: var(--font-sans);
+  font-family: inherit;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 0.68rem;
@@ -345,4 +393,195 @@ body {
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--forest);
+}
+
+/* ---- The sketchbook page ---- */
+.desk {
+  background: var(--desk);
+}
+.notebook-page {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 1.75rem 2.75rem 3.5rem 4.5rem;
+  background: var(--paper) radial-gradient(circle, var(--dot) 1.3px, transparent 1.6px) 0 0 / 28px 28px;
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.6);
+}
+.notebook-page::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 20px;
+  bottom: 20px;
+  width: 42px;
+  background: repeating-linear-gradient(transparent 0 10px, #6c6c6c 10px 13px, #b5b5b5 13px 14px, #5a5a5a 14px 16px, transparent 16px 28px);
+  pointer-events: none;
+}
+@media (min-width: 48rem) {
+  .notebook-page {
+    margin-bottom: 2.5rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .notebook-page {
+    padding: 1.25rem 1rem 7.5rem 2.35rem;
+    overflow-x: clip;
+    box-shadow: none;
+  }
+  .notebook-page::before {
+    left: -16px;
+    width: 34px;
+  }
+}
+
+/* Two pages side by side on a wide screen, one after the other on a phone */
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+@media (min-width: 64rem) {
+  .spread {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: 4.5rem;
+    position: relative;
+  }
+  .spread::before {
+    content: "";
+    position: absolute;
+    left: calc((100% - 4.5rem) / 2.1 + 2.25rem);
+    top: 0;
+    bottom: 0;
+    border-left: 2px dashed var(--line);
+  }
+}
+
+/* ---- Timeline ---- */
+.timeline {
+  --time: 4.9rem;
+  --side: 2.25rem;
+  position: relative;
+  padding: 6px 0;
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--time) + var(--side) / 2 - 1px);
+  top: 12px;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+}
+.tl-entry,
+.tl-now {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--time) minmax(0, 1fr);
+  gap: 0 var(--side);
+}
+.tl-entry::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--time) + var(--side) / 2 - 7px);
+  top: 6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.tl-time {
+  text-align: right;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+.tl-body {
+  display: flow-root;
+  position: relative;
+  min-height: 5rem;
+}
+.tl-photo {
+  float: right;
+  width: 8.5rem;
+  margin: 6px 4px 10px 16px;
+  position: relative;
+}
+.tl-photo.photo-empty {
+  z-index: 1;
+}
+.tl-photo.photo-print {
+  transform: rotate(2deg);
+}
+.tl-entry:nth-child(4n + 3) .tl-photo.photo-print {
+  transform: rotate(-2deg);
+}
+.tl-gap {
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--time) + var(--side));
+  color: var(--ink-faint);
+  font-size: 0.88rem;
+}
+.tl-now {
+  margin-top: 1.5rem;
+  color: var(--rust);
+}
+.tl-now:first-child {
+  margin: 0 0 1rem;
+}
+.tl-now::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--time) + 0.4rem);
+  right: 0;
+  top: 0.8rem;
+  border-top: 2px dashed var(--rust);
+  opacity: 0.6;
+}
+.tl-now > :last-child {
+  position: relative;
+  justify-self: end;
+  padding-left: 10px;
+  background: var(--paper);
+}
+@media (max-width: 40rem) {
+  .timeline {
+    --time: 3.95rem;
+    --side: 1.4rem;
+  }
+  .tl-time {
+    font-size: 0.88rem;
+    line-height: 1.85;
+  }
+  .tl-photo {
+    width: 6.5rem;
+    margin-left: 10px;
+  }
+}
+
+/* ---- Drawings ---- */
+.rough {
+  filter: url(#rough);
+}
+.week-grid text {
+  fill: var(--ink-3);
+  font-size: 15px;
+}
+.week-grid .strong {
+  fill: var(--ink);
+}
+@media (max-width: 40rem) {
+  .week-grid text {
+    font-size: 19px;
+  }
+}
+.ink-bar {
+  position: relative;
+  height: 16px;
+  width: 100%;
+  padding: 3px;
+  overflow: hidden;
+  border: 1.6px solid var(--ink);
+  border-radius: 3px 6px 4px 7px;
 }

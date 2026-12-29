@@ -12,7 +12,7 @@ export function FoodVariety({ data }: { data: DataFor<"food_variety"> }) {
         {weeks.map(({ label, v }) => (
           <div key={label}>
             <dt className="caps">{label}</dt>
-            <dd className="font-hand text-4xl font-bold tabular">{v.loggedDays ? v.distinctFoods : "?"}</dd>
+            <dd className="font-hand text-3xl font-bold tabular">{v.loggedDays ? v.distinctFoods : "?"}</dd>
             <dd className="font-sans text-xs text-ink-3">{v.loggedDays ? `foods, ${v.distinctCategories} groups, ${v.loggedDays} days logged` : "nothing logged"}</dd>
           </div>
         ))}

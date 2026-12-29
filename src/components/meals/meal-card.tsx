@@ -17,7 +17,7 @@ export function MealCard({ meal, showCalories = true, showDate = false }: { meal
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="truncate font-hand text-xl font-semibold leading-tight">{meal.title}</h3>
+          <h3 className="truncate font-hand text-lg font-semibold leading-tight">{meal.title}</h3>
           <span className="shrink-0 font-sans text-xs text-ink-3 tabular">
             {showDate ? `${meal.localDate} ` : ""}
             {fmtTime12(meal.localTime)}

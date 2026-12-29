@@ -20,7 +20,7 @@ export function DeletedList({ meals }: { meals: DeletedMeal[] }) {
         {meals.map((m) => (
           <li key={m.id} className="sheet flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="min-w-0">
-              <p className="truncate font-hand text-xl font-semibold">{m.title}</p>
+              <p className="truncate font-hand text-lg font-semibold">{m.title}</p>
               <p className="font-sans text-xs text-ink-3 tabular">{m.when}</p>
             </div>
             <div className="flex gap-2">

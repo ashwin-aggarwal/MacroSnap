@@ -172,7 +172,7 @@ export function InsightsClient(props: Props) {
 
       <Sheet>
         <form onSubmit={ask}>
-          <Label htmlFor="ask" className="font-hand text-2xl">
+          <Label htmlFor="ask" className="font-hand text-xl">
             Ask MacroSnap
           </Label>
           <div className="mt-1 flex flex-col gap-2 sm:flex-row">
@@ -220,7 +220,7 @@ export function InsightsClient(props: Props) {
                 void run(selected, form);
               }}
             >
-              <p className="font-hand text-xl font-semibold">{selected.label}</p>
+              <p className="font-hand text-lg font-semibold">{selected.label}</p>
               <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {selected.params.includes("nutrient") && (
                   <Label>
@@ -303,7 +303,7 @@ export function InsightsClient(props: Props) {
                 .filter((q) => q.category === key)
                 .map((q) => (
                   <li key={q.id} className="border-b border-line-soft">
-                    <button type="button" data-testid={`question-${q.id}`} aria-pressed={selected?.id === q.id} onClick={() => choose(q)} className={`min-h-11 w-full cursor-pointer px-1 py-2 text-left font-hand text-xl leading-tight hover:bg-paper-2 ${selected?.id === q.id ? "bg-paper-2 text-forest-ink" : ""}`}>
+                    <button type="button" data-testid={`question-${q.id}`} aria-pressed={selected?.id === q.id} onClick={() => choose(q)} className={`min-h-11 w-full cursor-pointer px-1 py-2 text-left font-hand text-lg leading-tight hover:bg-paper-2 ${selected?.id === q.id ? "bg-paper-2 text-forest-ink" : ""}`}>
                       {q.label}
                     </button>
                   </li>

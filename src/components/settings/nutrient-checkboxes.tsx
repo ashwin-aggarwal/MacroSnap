@@ -19,7 +19,7 @@ export function NutrientCheckboxes({ selected, onChange }: { selected: ReadonlyS
     <div className="space-y-4">
       {GROUPS.map((g) => (
         <fieldset key={g.title}>
-          <legend className="font-hand text-xl font-semibold">{g.title}</legend>
+          <legend className="font-hand text-lg font-semibold">{g.title}</legend>
           <div className="grid grid-cols-2 gap-x-3 sm:grid-cols-3">
             {g.keys.map((k) => (
               <label key={k} className="flex min-h-10 items-center gap-2 font-sans text-sm">

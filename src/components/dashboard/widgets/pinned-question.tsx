@@ -18,7 +18,7 @@ export function PinnedQuestion({ data }: { data: DataFor<"pinned_question"> }) {
   return (
     <>
       <p className="caps">{answer.question}</p>
-      <p className="my-1 font-hand text-2xl leading-tight">{answer.headline}</p>
+      <p className="my-1 font-hand text-xl leading-tight">{answer.headline}</p>
       <ul className="mb-2 font-sans text-xs">
         {answer.evidence.slice(0, 5).map((e, i) => (
           <li key={i} className="flex justify-between gap-3 border-b border-line-soft py-1">

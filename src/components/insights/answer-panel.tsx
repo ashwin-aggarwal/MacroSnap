@@ -49,7 +49,7 @@ export function AnswerPanel({ answer, onPin, pinning, pinBlockedReason }: { answ
   return (
     <Sheet data-testid="insights-answer" aria-label="Answer">
       <p className="font-sans text-xs text-ink-3">{answer.question}</p>
-      <h2 className="font-hand text-3xl font-semibold leading-tight">{answer.headline}</h2>
+      <h2 className="font-hand text-2xl font-semibold leading-tight">{answer.headline}</h2>
       {answer.insufficient && (
         <div className="mt-2 flex flex-wrap items-center gap-2 border border-mustard p-2 font-sans text-sm">
           <Tag tone="warn">insufficient data</Tag>

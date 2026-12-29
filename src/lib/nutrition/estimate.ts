@@ -66,6 +66,12 @@ export type MatchFn = (name: string) => Promise<FoodMatch[]>;
 
 const defaultMatcher: MatchFn = async (name) => searchBundledFoods(name, 5);
 
+/** Food cannot weigh less than its own macros, and pure fat, the densest, is 9 kcal a gram (small margin for rounding). */
+export function macrosPossible(m: { calories: number; protein: number; carbs: number; fat: number }, grams: number | null): boolean {
+  if (!grams) return true;
+  return m.calories <= grams * 9.3 && m.protein + m.carbs + m.fat <= grams * 1.1 + 1;
+}
+
 /** Resolve grams from the AI's quantity/unit when it did not give grams. */
 export function resolveGrams(ing: AiIngredient, match: FoodMatch | null): { grams: number | null; note: string | null } {
   if (typeof ing.grams === "number" && ing.grams > 0) return { grams: roundNutrient(ing.grams), note: null };
@@ -171,12 +177,15 @@ export async function resolveEstimate(estimate: AiMealEstimate, matcher: MatchFn
           assumptions.push({ text: `No exact match for "${ing.name}". Used the closest food, "${best.description}"; check it fits.`, kind: "ingredient" });
         }
       }
-      if (Object.keys(nutrients).length === 0 && ing.estimated_macros) {
+      const guess = Object.keys(nutrients).length === 0 ? ing.estimated_macros : null;
+      if (guess && !macrosPossible(guess, grams)) {
+        assumptions.push({ text: `No database match for "${ing.name}", and the AI's guess did not fit its weight, so its nutrients are unknown. Add its label to Saved foods for real numbers.`, kind: "ingredient" });
+      } else if (guess) {
         nutrients = {
-          calories: { value: roundNutrient(ing.estimated_macros.calories), source: "ai" },
-          protein: { value: roundNutrient(ing.estimated_macros.protein), source: "ai" },
-          carbs: { value: roundNutrient(ing.estimated_macros.carbs), source: "ai" },
-          fat: { value: roundNutrient(ing.estimated_macros.fat), source: "ai" },
+          calories: { value: roundNutrient(guess.calories), source: "ai" },
+          protein: { value: roundNutrient(guess.protein), source: "ai" },
+          carbs: { value: roundNutrient(guess.carbs), source: "ai" },
+          fat: { value: roundNutrient(guess.fat), source: "ai" },
         };
         assumptions.push({ text: `No database match for "${ing.name}"; macros are an AI estimate.`, kind: "ingredient" });
       } else if (!best) {

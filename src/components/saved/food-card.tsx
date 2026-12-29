@@ -42,7 +42,7 @@ export function FoodCard({ food, showCalories, onEdit, onDelete, onHistory }: { 
     <Sheet as="article" className="flex flex-col gap-2" aria-label={food.name}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="break-words font-hand text-2xl font-semibold leading-tight">{food.name}</h2>
+          <h2 className="break-words font-hand text-xl font-semibold leading-tight">{food.name}</h2>
           {food.brand && <p className="font-sans text-xs text-ink-3">{food.brand}</p>}
         </div>
         <button type="button" className="btn btn-ghost min-h-11 min-w-11 shrink-0 !text-xl" aria-pressed={food.isFavorite} aria-label={`Favorite ${food.name}`} disabled={busy} onClick={() => flag({ isFavorite: !food.isFavorite })}>

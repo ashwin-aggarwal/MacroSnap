@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, IBM_Plex_Sans, Source_Serif_4 } from "next/font/google";
+import { Architects_Daughter } from "next/font/google";
 import "./globals.css";
 import { ThemeScript } from "@/components/layout/theme-script";
 import { ServiceWorkerRegistrar } from "@/components/layout/sw-registrar";
+import { PencilDefs } from "@/components/ui/pencil-defs";
 import { ToastProvider } from "@/components/ui/toast";
 
-const hand = Caveat({ subsets: ["latin"], variable: "--font-hand", weight: ["400", "500", "600", "700"], display: "swap" });
-const serif = Source_Serif_4({ subsets: ["latin"], variable: "--font-serif", weight: ["400", "500", "600"], style: ["normal", "italic"], display: "swap" });
-const sans = IBM_Plex_Sans({ subsets: ["latin"], variable: "--font-sans", weight: ["400", "500", "600"], display: "swap" });
+const pencil = Architects_Daughter({ subsets: ["latin"], variable: "--font-pencil", weight: "400", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "MacroSnap", template: "%s · MacroSnap" },
@@ -24,18 +23,19 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3efe4" },
-    { media: "(prefers-color-scheme: dark)", color: "#23261f" },
+    { media: "(prefers-color-scheme: light)", color: "#cbbca4" },
+    { media: "(prefers-color-scheme: dark)", color: "#151517" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${hand.variable} ${serif.variable} ${sans.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className={`${pencil.variable} h-full`} suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>
       <body className="min-h-full flex flex-col">
+        <PencilDefs />
         <ToastProvider>{children}</ToastProvider>
         <ServiceWorkerRegistrar />
       </body>

@@ -88,7 +88,7 @@ export function NotebookBarChart({ data, unit, reference, referenceLabel, color 
           )}
           <Tooltip content={<NotebookTooltip unit={unit} />} cursor={{ fill: "var(--rule)" }} />
           {reference != null && <ReferenceLine {...(horizontal ? { x: reference } : { y: reference })} stroke={RUST} strokeDasharray="6 4" label={{ value: referenceLabel ?? "reference", position: horizontal ? "insideTopRight" : "insideTopRight", fontFamily: "var(--font-hand)", fontSize: 13, fill: RUST }} />}
-          <Bar dataKey="value" fill={color} fillOpacity={0.85} stroke={INK} strokeWidth={0.75} isAnimationActive={false} cursor={onBarClick ? "pointer" : undefined} onClick={(d: unknown) => onBarClick?.((d as { payload: ChartPoint }).payload)} />
+          <Bar dataKey="value" fill={color === FOREST ? "url(#hatch)" : color} fillOpacity={0.95} stroke={INK} strokeWidth={1.5} isAnimationActive={false} cursor={onBarClick ? "pointer" : undefined} onClick={(d: unknown) => onBarClick?.((d as { payload: ChartPoint }).payload)} />
         </BarChart>
       </ResponsiveContainer>
     </ChartFrame>
@@ -98,11 +98,11 @@ export function NotebookBarChart({ data, unit, reference, referenceLabel, color 
 /** Pencil-style progress bar used for nutrient vs reference rows. Accurate width; hatched fill is decorative. */
 export function InkBar({ fraction, tone = "forest", label }: { fraction: number | null; tone?: "forest" | "rust" | "olive" | "mustard"; label?: string }) {
   const pct = fraction === null ? 0 : Math.max(0, Math.min(1, fraction)) * 100;
-  const color = tone === "rust" ? "var(--rust)" : tone === "olive" ? "var(--olive)" : tone === "mustard" ? "var(--mustard)" : "var(--forest)";
+  const color = tone === "rust" ? "var(--rust)" : tone === "olive" ? "var(--olive)" : tone === "mustard" ? "var(--mustard)" : "var(--hatch)";
   return (
-    <div className="relative h-3 w-full border border-ink/70 bg-paper" role="img" aria-label={label ?? (fraction === null ? "no data" : `${Math.round(pct)} percent`)}>
+    <div className="ink-bar" role="img" aria-label={label ?? (fraction === null ? "no data" : `${Math.round(pct)} percent`)}>
       {fraction !== null && (
-        <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: `repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 4px)`, backgroundColor: color, opacity: 0.85 }} />
+        <div className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: `repeating-linear-gradient(118deg, ${color} 0 2px, transparent 2px 5px)` }} />
       )}
       {fraction !== null && fraction > 1 && <div className="absolute inset-y-0 right-0 w-1 bg-rust" title="above reference" />}
     </div>

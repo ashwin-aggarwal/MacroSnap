@@ -3,16 +3,19 @@ import Link from "next/link";
 import { buildWidgetData } from "@/components/dashboard/build-data";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 import type { SummaryData, WidgetData } from "@/components/dashboard/widget-data";
-import { Annotation, Heading } from "@/components/ui/primitives";
+import { DaySpread } from "@/components/planner/day-spread";
+import { QuickAdd } from "@/components/planner/quick-add";
+import { Heading } from "@/components/ui/primitives";
 import { loadSlice } from "@/lib/analytics/loader";
 import { getLayout } from "@/lib/dashboard/repo";
 import { listMeals } from "@/lib/meals/service";
 import { listSavedFoods } from "@/lib/saved-foods/service";
 import { getSummary, type SummaryKind } from "@/lib/summaries/service";
-import { formatLocalDate, localTimeOf, subLocalDays } from "@/lib/time";
+import { plannerDays } from "@/lib/planner";
+import { subLocalDays } from "@/lib/time";
 import { requireUser, type UserContext } from "@/lib/user/context";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Today" };
 
 async function loadSummary(ctx: UserContext, kind: SummaryKind): Promise<SummaryData> {
   const mode = ctx.prefs.summary_mode === "cloud" && ctx.prefs.cloud_summaries_opt_in ? "cloud" : ctx.prefs.summary_mode === "local" ? "local" : "deterministic";
@@ -34,11 +37,6 @@ async function loadSummary(ctx: UserContext, kind: SummaryKind): Promise<Summary
   }
 }
 
-function greetingFor(timeZone: string): string {
-  const hour = Number(localTimeOf(new Date(), timeZone).slice(0, 2));
-  return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-}
-
 export default async function DashboardPage() {
   const ctx = await requireUser();
   const layout = await getLayout(ctx.db, ctx.userId);
@@ -50,10 +48,12 @@ export default async function DashboardPage() {
     .flatMap((w) => (w.config.periodA && w.config.periodB ? [w.config.periodA.start, w.config.periodB.start] : []))
     .reduce((min, d) => (d < min ? (d < oldest ? oldest : d) : min), subLocalDays(ctx.today, 89));
 
-  const [slice, meals, savedFoods, daily, weekly, monthly] = await Promise.all([
+  const days = plannerDays(ctx.today, ctx.today);
+  const [slice, meals, week, savedFoods, daily, weekly, monthly] = await Promise.all([
     loadSlice(ctx.db, ctx.userId, sliceStart, ctx.today),
     listMeals(ctx.db, ctx.userId, { endDate: ctx.today, limit: 60 }),
-    layout.widgets.some((w) => w.type === "saved_meals") ? listSavedFoods(ctx.db, ctx.userId) : Promise.resolve([]),
+    listMeals(ctx.db, ctx.userId, { startDate: days[0], endDate: ctx.today }),
+    listSavedFoods(ctx.db, ctx.userId),
     visible("daily_summary") ? loadSummary(ctx, "daily") : Promise.resolve(null),
     visible("weekly_summary") ? loadSummary(ctx, "weekly") : Promise.resolve(null),
     visible("monthly_summary") ? loadSummary(ctx, "monthly") : Promise.resolve(null),
@@ -67,19 +67,12 @@ export default async function DashboardPage() {
   }
 
   const unreviewed = meals.filter((m) => m.localDate === ctx.today && m.status === "saved" && m.reviewStatus === "unreviewed");
-  const name = ctx.profile.display_name;
+  // Already sorted by last use; the ones marked as eaten often come first.
+  const often = [...savedFoods].sort((a, b) => Number(b.isStaple || b.isFavorite) - Number(a.isStaple || a.isFavorite)).slice(0, 4);
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Heading level={1}>
-            {greetingFor(ctx.timeZone)}
-            {name ? `, ${name}` : ""}
-          </Heading>
-          <Annotation className="mt-1">{formatLocalDate(ctx.today)}</Annotation>
-        </div>
-      </header>
+    <div className="space-y-8">
+      <DaySpread ctx={ctx} date={ctx.today} days={days} meals={week} base="/journal?date=" actions={<QuickAdd foods={often.map((f) => ({ id: f.id, name: f.name, servingLabel: f.servingLabel }))} />}>
       {unreviewed.length > 0 && (
         <p className="sheet-2 px-3 py-2 font-sans text-sm">
           {unreviewed.length} unreviewed meal{unreviewed.length === 1 ? "" : "s"} today. The estimates have not been checked.{" "}
@@ -88,13 +81,17 @@ export default async function DashboardPage() {
           </Link>
         </p>
       )}
+      </DaySpread>
       {slice.meals.some((m) => m.isDemo) && <p className="font-sans text-xs text-ink-3">Some figures on this page include demo data.</p>}
+      <section aria-label="More about your food" className="border-t-2 border-dashed border-line pt-5">
+      <Heading level={2}>My notes and graphs</Heading>
       <DashboardClient
         key={layout.widgets.map((w) => w.id).join()}
         layout={{ preset: layout.preset, widgets: layout.widgets }}
         widgetsData={widgetsData}
         showCalories={ctx.prefs.show_calories}
       />
+      </section>
     </div>
   );
 }

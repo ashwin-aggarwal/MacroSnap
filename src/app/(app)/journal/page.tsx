@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { DeletedList } from "@/components/journal/deleted-list";
+import { DaySpread } from "@/components/planner/day-spread";
 import { MealCard } from "@/components/meals/meal-card";
 import { NutrientTable } from "@/components/meals/nutrient-table";
 import { Annotation, Caps, EmptyState, Heading, Sheet } from "@/components/ui/primitives";
 import { MEAL_TYPE_LABEL, fmtTime12, macroLine, relativeDayLabel } from "@/lib/format";
 import { listMeals } from "@/lib/meals/service";
 import type { MealListItem } from "@/lib/meals/types";
+import { plannerDays } from "@/lib/planner";
 import { sumTotals } from "@/lib/nutrition/math";
 import { addLocalDays, dateRange, formatLocalDate, isoDateSchemaValid, weekStartOf, type MealType } from "@/lib/time";
 import { requireUser } from "@/lib/user/context";
@@ -65,8 +67,15 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
   const q = first(sp.q).trim().slice(0, 80);
   const start = view === "week" ? weekStartOf(date) : date;
   const end = view === "week" ? addLocalDays(start, 6) : date;
-  const meals = (await listMeals(ctx.db, ctx.userId, { startDate: start, endDate: end, mealType: type, search: q || undefined })).sort(byTime);
   const filtered = Boolean(type || q);
+  // An unfiltered day is drawn next to its week; a search or type filter gives a plain list.
+  const spread = view === "day" && !filtered;
+  const days = plannerDays(date, ctx.today);
+  const [filteredMeals, week] = await Promise.all([
+    spread ? [] : listMeals(ctx.db, ctx.userId, { startDate: start, endDate: end, mealType: type, search: q || undefined }),
+    spread ? listMeals(ctx.db, ctx.userId, { startDate: date < days[0] ? date : days[0], endDate: date > days[6] ? date : days[6] }) : [],
+  ]);
+  const meals = (spread ? week.filter((m) => m.localDate === date) : filteredMeals).sort(byTime);
 
   const href = (over: { date?: string; view?: string }) => {
     const p = new URLSearchParams({ date: over.date ?? date, view: over.view ?? view });
@@ -85,24 +94,22 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
   const dayTotals = sumTotals(meals.map((m) => m.totals));
   const ledgerKeys = ctx.enabledNutrients.filter((k) => showCalories || k !== "calories");
 
-  return (
-    <div className="space-y-5">
-      <header className="space-y-3">
-        <Heading level={1}>{view === "week" ? `Week of ${formatLocalDate(start, "short")}` : relativeDayLabel(date, ctx.today)}</Heading>
-        <p className="font-sans text-sm text-ink-3">
-          {view === "week" ? `${formatLocalDate(start, "short")} to ${formatLocalDate(end, "short")}` : formatLocalDate(date)}
-          {unreviewed > 0 && <span className="ml-2 text-mustard">{unreviewed} unreviewed</span>}
-        </p>
+  const controls = (
+    <>
         <nav aria-label="Journal dates" className="flex flex-wrap gap-2">
+          {!spread && (
           <Link href={href({ date: addLocalDays(date, -step) })} className="btn">
             ← Previous {view}
           </Link>
+          )}
           <Link href={href({ date: ctx.today })} className="btn">
             Today
           </Link>
+          {!spread && (
           <Link href={href({ date: addLocalDays(date, step) })} className="btn">
             Next {view} →
           </Link>
+          )}
           <span className="flex gap-1">
             <Link href={href({ view: "day" })} className={`chip min-h-10 ${view === "day" ? "chip-active" : ""}`} aria-current={view === "day" ? "page" : undefined}>
               Day
@@ -133,6 +140,52 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
             ))}
           </div>
         </form>
+    </>
+  );
+  const deletedLink = (
+      <Link href="/journal?deleted=1" className="btn btn-ghost btn-sm">
+        Deleted recently
+      </Link>
+  );
+
+  if (spread) {
+    return (
+      <div className="space-y-8">
+        <DaySpread
+          ctx={ctx}
+          date={date}
+          days={days}
+          meals={week}
+          base="/journal?date="
+          below={
+            meals.length > 0 && (
+              <Sheet as="aside" className="space-y-3">
+                <Caps>Day ledger · recorded intake (estimates)</Caps>
+                <NutrientTable totals={dayTotals} keys={ledgerKeys} referenceSystem={ctx.prefs.reference_system} customTargets={ctx.customTargets} compact />
+                <Annotation>“?” means unknown. A percentage beside a value shows how much of the food had data.</Annotation>
+              </Sheet>
+            )
+          }
+        >
+          {unreviewed > 0 && <p className="text-sm text-mustard">{unreviewed} unreviewed</p>}
+        </DaySpread>
+        <section aria-label="Find meals" className="space-y-3 border-t-2 border-dashed border-line pt-5">
+          {controls}
+          {deletedLink}
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <header className="space-y-3">
+        <Heading level={1}>{view === "week" ? `Week of ${formatLocalDate(start, "short")}` : relativeDayLabel(date, ctx.today)}</Heading>
+        <p className="font-sans text-sm text-ink-3">
+          {view === "week" ? `${formatLocalDate(start, "short")} to ${formatLocalDate(end, "short")}` : formatLocalDate(date)}
+          {unreviewed > 0 && <span className="ml-2 text-mustard">{unreviewed} unreviewed</span>}
+        </p>
+        {controls}
         {filtered && <Annotation>Filtered view: totals cover only the meals shown.</Annotation>}
       </header>
 
@@ -167,7 +220,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
             return (
               <Sheet key={d} className="space-y-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Link href={href({ date: d, view: "day" })} className="font-hand text-2xl font-semibold">
+                  <Link href={href({ date: d, view: "day" })} className="font-hand text-xl font-semibold">
                     {formatLocalDate(d, "weekday")} <span className="text-ink-3">{formatLocalDate(d, "short")}</span>
                   </Link>
                   {n > 0 && <span className="font-sans text-xs text-mustard">{n} unreviewed</span>}
@@ -193,9 +246,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
         </div>
       )}
 
-      <Link href="/journal?deleted=1" className="btn btn-ghost btn-sm">
-        Deleted recently
-      </Link>
+      {deletedLink}
     </div>
   );
 }

@@ -145,7 +145,7 @@ export function AddWidgetDialog({ open, present, onAdd, onClose }: { open: boole
           return (
             <li key={d.type} className="flex items-center justify-between gap-3 py-2">
               <div>
-                <p className="font-hand text-xl leading-tight">{d.name}</p>
+                <p className="font-hand text-lg leading-tight">{d.name}</p>
                 <p className="font-sans text-xs text-ink-3">
                   {d.description}
                   {taken && " Already on your dashboard."}
@@ -171,7 +171,7 @@ export function PresetsDialog({ open, current, busy, onPick, onClose }: { open: 
         {Object.values(PRESETS).map((p) => (
           <li key={p.id} className="flex items-center justify-between gap-3 py-2">
             <div>
-              <p className="font-hand text-xl leading-tight">{p.name}</p>
+              <p className="font-hand text-lg leading-tight">{p.name}</p>
               <p className="font-sans text-xs text-ink-3">{p.description}</p>
             </div>
             <Button disabled={busy} onClick={() => onPick(p.id)}>

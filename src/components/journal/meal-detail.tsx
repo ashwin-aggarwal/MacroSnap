@@ -276,7 +276,7 @@ function Title({ title, onSave }: { title: string; onSave: (t: string) => Promis
   const [editing, setEditing] = useState(false);
   if (!editing)
     return (
-      <h1 className="font-hand text-4xl font-semibold leading-tight sm:text-5xl">
+      <h1 className="font-hand text-3xl font-semibold leading-tight sm:text-4xl">
         <button type="button" className="text-left" data-testid="meal-title" title="Edit title" onClick={() => setEditing(true)}>
           {title}
         </button>

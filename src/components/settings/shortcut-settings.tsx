@@ -161,7 +161,7 @@ export function ShortcutSettings({ appUrl, serverReady }: { appUrl: string | nul
       </Dialog>
 
       <div>
-        <h3 className="font-hand text-xl font-semibold">Build the Shortcut</h3>
+        <h3 className="font-hand text-lg font-semibold">Build the Shortcut</h3>
         {!appUrl && (
           <p className="text-xs text-rust-ink">
             <code>NEXT_PUBLIC_APP_URL</code> is not set, so replace YOUR-APP-ADDRESS with the address you use to open MacroSnap.
@@ -182,7 +182,10 @@ export function ShortcutSettings({ appUrl, serverReady }: { appUrl: string | nul
             Optional: add <strong>Ask for Input</strong>, type Text, prompt “Anything to add?”.
           </li>
           <li>
-            Add <strong>Get Contents of URL</strong> with the address above. Set Method to <strong>POST</strong>. Add the header <code>Authorization</code> with the value <code>Bearer </code>followed by your token. Set Request Body to <strong>Form</strong>, add a File field named <code>photo</code> (the image) and, if you used it, a Text field named <code>note</code> (the input).
+            Add <strong>Get Contents of URL</strong> with the address above. Set Method to <strong>POST</strong>. Under Headers add one row. Left box: <code>Authorization</code>, with no colon or space. Right box: the word <code>Bearer</code>, one space, then your token (“Copy header value” above copies all of it). Set Request Body to <strong>Form</strong>, add a File field named <code>photo</code> (the image) and, if you used it, a Text field named <code>note</code> (the input).
+          </li>
+          <li>
+            If it says “The network connection was lost”, check the left Headers box first: a colon, a space or the token in that box stops the request before it reaches MacroSnap.
           </li>
           <li>
             Add <strong>Get Dictionary Value</strong> for <code>message</code>, then <strong>Show Result</strong>. If it shows nothing, the request failed: show the <code>error</code> value instead.

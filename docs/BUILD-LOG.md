@@ -29,3 +29,9 @@ Purpose: survive context resets. Update as work lands.
 - Rules and arithmetic are in `src/lib/library/`. The AI is told the names of staples, never their numbers.
 - A database trigger keeps the old version of a food on every edit. Meals hold their own copy of the numbers.
 - Found with the real model and fixed: a two-column label ran out of output tokens; a picked staple with an amount was listed twice; text meals were counted as label scans on the usage page; tokens spent on unusable answers were not counted.
+
+## Sketchbook redesign (2026-12-29)
+
+- Today and the Journal day view are a two-page spread: a timeline of the day with photos, and a week grid of when meals were eaten (`src/components/planner/`, `src/lib/planner.ts`).
+- Foods with no database match get an AI macro estimate, marked as AI. Guesses that cannot fit the food's weight are refused and stay unknown.
+- iPhone Shortcut: a colon, space or token in the header name makes iOS report "The network connection was lost" and the request never reaches the server.

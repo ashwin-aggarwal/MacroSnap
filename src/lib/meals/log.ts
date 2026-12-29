@@ -15,7 +15,7 @@ import { parseKnownMeal, type KnownAmount } from "@/lib/library/match";
 import { labelRows, labelWarnings, type FoodDraftData } from "@/lib/library/product";
 import { displayName, type LibraryFood, type StaplePick } from "@/lib/library/types";
 import { scaleNutrients } from "@/lib/nutrition/math";
-import type { EstimationMeta, IngredientInput } from "@/lib/nutrition/types";
+import type { EstimationMeta, IngredientInput, NutrientMap } from "@/lib/nutrition/types";
 import { estimateFromLibrary, libraryIngredient, resolveEstimate, type LibraryContext, type MatchFn, type ResolvedEstimate } from "@/lib/nutrition/estimate";
 import { photoPath, uploadPhoto } from "@/lib/photos/storage";
 import { safeTimeZone, type MealType } from "@/lib/time";
@@ -342,6 +342,12 @@ export async function retryMeal(ctx: UserContext, mealId: string): Promise<Meal>
   });
 }
 
+/** Numbers already on an ingredient, so a correction scales them instead of losing them. */
+function knownMacros(n: NutrientMap): AiIngredient["estimated_macros"] {
+  const [calories, protein, carbs, fat] = (["calories", "protein", "carbs", "fat"] as const).map((k) => n[k]?.value ?? null);
+  return calories === null || protein === null || carbs === null || fat === null ? null : { calories, protein, carbs, fat };
+}
+
 /** Natural-language correction: the model rewrites the ingredient list; nutrition is recomputed deterministically. */
 export async function correctMeal(ctx: UserContext, mealId: string, correction: string): Promise<{ meal: Meal; summary: string }> {
   const meal = await getMeal(ctx.db, ctx.userId, mealId);
@@ -352,7 +358,7 @@ export async function correctMeal(ctx: UserContext, mealId: string, correction: 
     title: meal.title,
     portion_multiplier: meal.portionMultiplier,
     ingredients: meal.ingredients.map(
-      (i): AiIngredient => ({ name: i.name, quantity: i.quantity, unit: i.unit, grams: i.grams, preparation: i.portionNote, confidence: 1, estimated_macros: null }),
+      (i): AiIngredient => ({ name: i.name, quantity: i.quantity, unit: i.unit, grams: i.grams, preparation: i.portionNote, confidence: 1, estimated_macros: knownMacros(i.nutrients) }),
     ),
   };
   const res = await provider.structured({
@@ -373,6 +379,11 @@ export async function correctMeal(ctx: UserContext, mealId: string, correction: 
       const factor = prev.grams && ing.grams ? ing.grams / prev.grams : prev.quantity && ing.quantity && prev.unit === ing.unit ? ing.quantity / prev.quantity : 1;
       return { ...ing, grams: prev.grams === null ? ing.grams : Math.round(prev.grams * factor * 10) / 10, nutrients: scaleNutrients(prev.nutrients, factor), savedFoodId: prev.savedFoodId, savedFoodVersion: prev.savedFoodVersion, libraryCandidates: prev.libraryCandidates, foodReferenceId: null, matchConfidence: null };
     }
+    // Numbers from a package label are never replaced by a database match or a guess.
+    if (prev && Object.values(prev.nutrients).some((n) => n?.source === "label")) {
+      const factor = prev.grams && ing.grams ? ing.grams / prev.grams : prev.quantity && ing.quantity && prev.unit === ing.unit ? ing.quantity / prev.quantity : 1;
+      return { ...ing, nutrients: scaleNutrients(prev.nutrients, factor), foodReferenceId: null, matchConfidence: null };
+    }
     if (prev && prev.grams === ing.grams && Object.values(prev.nutrients).some((n) => n?.source === "user")) return { ...ing, nutrients: prev.nutrients };
     return ing;
   });
@@ -382,7 +393,7 @@ export async function correctMeal(ctx: UserContext, mealId: string, correction: 
     // The model returns 1 unless the correction mentions a fraction; keep the user's multiplier otherwise.
     portionMultiplier: res.data.portion_multiplier === 1 ? meal.portionMultiplier : res.data.portion_multiplier,
     reviewStatus: "reviewed",
-    estimation: { lastCorrection: correction.slice(0, 300), correctionPromptVersion: CORRECTION_PROMPT_VERSION, assumptions: [...(meal.estimation.assumptions ?? []), ...resolved.assumptions] },
+    estimation: { lastCorrection: correction.slice(0, 300), correctionPromptVersion: CORRECTION_PROMPT_VERSION, assumptions: [...(meal.estimation.assumptions ?? []).filter((a) => a.kind !== "ingredient"), ...resolved.assumptions] },
   });
   return { meal: updated, summary: res.data.summary_of_change };
 }

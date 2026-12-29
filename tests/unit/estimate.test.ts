@@ -34,6 +34,14 @@ describe("resolveEstimate", () => {
     expect(r.assumptions.some((a) => a.text.includes("AI estimate"))).toBe(true);
   });
 
+  it("refuses an AI guess that is heavier or richer than the food", async () => {
+    for (const estimated_macros of [{ calories: 700, protein: 20, carbs: 20, fat: 20 }, { calories: 300, protein: 40, carbs: 50, fat: 10 }]) {
+      const r = await resolveEstimate(est({ ingredients: [ing({ grams: 69, estimated_macros })] }), none);
+      expect(r.totals.calories?.value).toBeNull();
+      expect(r.assumptions.some((a) => a.text.includes("did not fit its weight"))).toBe(true);
+    }
+  });
+
   it("leaves unmatched nutrients unknown", async () => {
     const r = await resolveEstimate(est(), none);
     expect(r.totals.protein?.value).toBeNull();

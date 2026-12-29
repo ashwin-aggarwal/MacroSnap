@@ -1,12 +1,12 @@
 import type { ComponentProps, ReactNode } from "react";
 
-/** Handwritten, underlined section heading. */
+/** Pencilled section heading. */
 export function Heading({ children, level = 2, className = "" }: { children: ReactNode; level?: 1 | 2 | 3; className?: string }) {
   const Tag = level === 1 ? "h1" : level === 2 ? "h2" : "h3";
-  const size = level === 1 ? "text-4xl sm:text-5xl" : level === 2 ? "text-2xl sm:text-3xl" : "text-xl";
+  const size = level === 1 ? "pencil text-[1.65rem] sm:text-[2rem]" : level === 2 ? "text-xl sm:text-[1.35rem]" : "text-lg";
   return (
     <Tag className={`font-hand font-semibold leading-tight ${size} ${className}`}>
-      <span className="heading-rule">{children}</span>
+      {children}
     </Tag>
   );
 }
@@ -68,7 +68,7 @@ export function Tag({ tone = "neutral", children }: { tone?: "neutral" | "good" 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="sketch-border p-6 text-center">
-      <p className="font-hand text-2xl text-ink-2">{title}</p>
+      <p className="font-hand text-xl text-ink-2">{title}</p>
       {children && <div className="mt-2 font-sans text-sm text-ink-3">{children}</div>}
     </div>
   );

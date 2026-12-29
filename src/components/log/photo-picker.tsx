@@ -76,7 +76,7 @@ export function PhotoPicker({ mode, photos, preparing, onAdd, onRemove }: { mode
           if (files.length) onAdd(files);
         }}
       >
-        <p className="font-hand text-2xl text-ink-2">{mode === "label" ? "Drop a photo of the label here" : "Drop a meal photo here"}</p>
+        <p className="font-hand text-xl text-ink-2">{mode === "label" ? "Drop a photo of the label here" : "Drop a meal photo here"}</p>
         <p className="mb-3 font-sans text-sm text-ink-3">or paste an image from the clipboard</p>
         <Button variant="primary" disabled={full} onClick={() => library.current?.click()}>
           Browse files

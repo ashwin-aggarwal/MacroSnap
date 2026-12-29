@@ -42,7 +42,7 @@ export function DataSettings() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="font-hand text-xl font-semibold">Export</h3>
+        <h3 className="font-hand text-lg font-semibold">Export</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="export-start">From</Label>
@@ -67,7 +67,7 @@ export function DataSettings() {
         )}
       </div>
       <div className="border-t border-line-soft pt-3">
-        <h3 className="font-hand text-xl font-semibold">Delete account</h3>
+        <h3 className="font-hand text-lg font-semibold">Delete account</h3>
         <p className="font-sans text-sm text-ink-2">Permanently removes your sign-in, meals, photos and settings. Export first if you want a copy.</p>
         <Button variant="danger" className="mt-2" onClick={() => setOpen(true)}>
           Delete account…

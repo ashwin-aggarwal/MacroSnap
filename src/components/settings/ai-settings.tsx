@@ -55,7 +55,7 @@ export function AiSettings({ vision, summary, mode: initialMode, optIn: initialO
         }}
       >
         <fieldset className="space-y-2">
-          <legend className="font-hand text-xl font-semibold">Summary mode</legend>
+          <legend className="font-hand text-lg font-semibold">Summary mode</legend>
           {choices.map((c) => (
             <label key={c.value} className={`flex gap-2 py-1 font-sans text-sm ${c.disabled ? "opacity-60" : ""}`}>
               <input type="radio" name="summary-mode" className="mt-0.5 h-5 w-5 shrink-0 accent-forest" checked={mode === c.value} disabled={c.disabled} onChange={() => setMode(c.value)} />
