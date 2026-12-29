@@ -211,6 +211,10 @@ dialog.sheet {
   box-shadow: var(--shadow);
   color: #3b3b40;
 }
+/* The print stays pale in the dark theme, so buttons on it need dark lettering. */
+.photo-print .btn {
+  color: #3b3b40;
+}
 .taped::after {
   content: "";
   position: absolute;
