@@ -1,0 +1,108 @@
+import { z } from "zod";
+
+/**
+ * Structured output contract shared by every vision provider. Every provider
+ * response is validated against this schema before anything is persisted.
+ */
+export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack", "other"] as const;
+
+export const AiIngredientSchema = z.object({
+  name: z.string().min(1).max(120).describe("Short generic food name, e.g. 'grilled chicken breast'"),
+  quantity: z.number().nonnegative().nullable().describe("Estimated count or amount in `unit`"),
+  unit: z.string().max(32).nullable().describe("Unit for quantity, e.g. 'g', 'cup', 'piece', 'slice'"),
+  grams: z.number().nonnegative().nullable().describe("Best estimate of edible weight in grams for this ingredient"),
+  preparation: z.string().max(80).nullable().describe("Cooking method or state, e.g. 'fried in oil', 'raw'"),
+  confidence: z.number().min(0).max(1).describe("Confidence that the ingredient is present and the portion is right"),
+  estimated_macros: z
+    .object({
+      calories: z.number().nonnegative(),
+      protein: z.number().nonnegative(),
+      carbs: z.number().nonnegative(),
+      fat: z.number().nonnegative(),
+    })
+    .nullable()
+    .describe("Rough macros for this ingredient's stated amount; used only when no database entry matches"),
+});
+
+export const AiLabelNutrientSchema = z.object({
+  key: z.string().describe("Nutrient key such as calories, protein, carbs, fat, saturated_fat, fiber, sugar, added_sugar, sodium, calcium, iron, potassium, vitamin_d"),
+  value: z.number().nonnegative(),
+  unit: z.string().max(10),
+});
+
+export const AiMealEstimateSchema = z.object({
+  is_food: z.boolean().describe("False when the image does not show food or a nutrition label"),
+  title: z.string().min(1).max(80).describe("Short meal title, e.g. 'Chicken rice bowl'"),
+  meal_type: z.enum(MEAL_TYPES).nullable(),
+  ingredients: z.array(AiIngredientSchema).max(25),
+  assumptions: z.array(z.string().max(200)).max(10).describe("Assumptions made about hidden ingredients, oils, portions"),
+  confidence: z.number().min(0).max(1).describe("Overall confidence in the estimate"),
+  clarifying_question: z
+    .string()
+    .max(200)
+    .nullable()
+    .describe("One short question only if the answer would significantly change the estimate; otherwise null"),
+  nutrition_label: z
+    .object({
+      serving_size_text: z.string().max(80).nullable(),
+      serving_grams: z.number().nonnegative().nullable(),
+      servings_consumed: z.number().positive().nullable(),
+      nutrients: z.array(AiLabelNutrientSchema).max(40),
+    })
+    .nullable()
+    .describe("Only when the image is a nutrition facts label; values are per serving"),
+});
+
+export type AiMealEstimate = z.infer<typeof AiMealEstimateSchema>;
+export type AiIngredient = z.infer<typeof AiIngredientSchema>;
+
+export const AiCorrectionSchema = z.object({
+  ingredients: z.array(AiIngredientSchema).max(25).describe("The full corrected ingredient list"),
+  portion_multiplier: z.number().positive().max(10).describe("Whole-meal multiplier, 1 when unchanged, 0.5 for 'ate half'"),
+  title: z.string().min(1).max(80).nullable(),
+  summary_of_change: z.string().max(200),
+});
+export type AiCorrection = z.infer<typeof AiCorrectionSchema>;
+
+/** Parse an untrusted JSON string into the meal schema. */
+export function parseMealEstimate(raw: unknown): { ok: true; data: AiMealEstimate } | { ok: false; error: string } {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(stripCodeFence(raw));
+    } catch {
+      return { ok: false, error: "Provider returned non-JSON output" };
+    }
+  }
+  const result = AiMealEstimateSchema.safeParse(value);
+  if (!result.success) return { ok: false, error: result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
+  return { ok: true, data: result.data };
+}
+
+export function parseCorrection(raw: unknown): { ok: true; data: AiCorrection } | { ok: false; error: string } {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(stripCodeFence(raw));
+    } catch {
+      return { ok: false, error: "Provider returned non-JSON output" };
+    }
+  }
+  const result = AiCorrectionSchema.safeParse(value);
+  if (!result.success) return { ok: false, error: result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
+  return { ok: true, data: result.data };
+}
+
+export function stripCodeFence(text: string): string {
+  const t = text.trim();
+  const m = t.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return m ? m[1] : t;
+}
+
+/** JSON Schema (draft 2020-12) for providers that take a raw schema. */
+export function mealEstimateJsonSchema(): Record<string, unknown> {
+  return z.toJSONSchema(AiMealEstimateSchema, { target: "draft-2020-12" }) as Record<string, unknown>;
+}
+export function correctionJsonSchema(): Record<string, unknown> {
+  return z.toJSONSchema(AiCorrectionSchema, { target: "draft-2020-12" }) as Record<string, unknown>;
+}

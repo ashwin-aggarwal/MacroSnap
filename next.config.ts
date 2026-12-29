@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // MacroSnap pages are almost entirely per-user and authenticated, so the
+  // request-time rendering model is used instead of Cache Components.
+  cacheComponents: false,
+  experimental: { proxyClientMaxBodySize: "50mb" },
+  reactStrictMode: true,
+  poweredByHeader: false,
+  serverExternalPackages: ["sharp", "heic-convert"],
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +15,26 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+    ];
   },
 };
 

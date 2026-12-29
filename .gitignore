@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# MacroSnap: never commit secrets, local Supabase state, or test output
+supabase/.temp/
+supabase/.branches/
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/docs/screenshots/.e2e-*
+*.local

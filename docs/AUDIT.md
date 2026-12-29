@@ -1,0 +1,53 @@
+# Feature audit, 2026-12-29
+
+Compared with the original MacroSnap request.
+"Tested" means it ran in an automated test or a real browser on the development computer, with the pretend AI provider. Nothing has been tested on a live site, because none exists yet.
+
+## Implemented and tested
+
+| Area | What was exercised |
+|---|---|
+| Sign-in and privacy | Password sign-in, closed pages and API routes, separation between accounts, private photo storage, account deletion including photo files |
+| Logging | Text and photo meals, review before saving, automatic saving, failure and retry without duplicates, HEIC conversion with metadata removed |
+| Meals | Correcting in words, deleting and undoing, ingredient totals |
+| Nutrition | Totals, unit conversion, unknown values, data coverage, gap wording, 1,142 built-in USDA foods |
+| Dashboard | Adding and reordering widgets, saving, presets, micronutrients, monthly summary, custom comparison |
+| Insights | Running and pinning a ready-made question; the calculation engine behind all 21 questions |
+| Summaries | Computed summaries, caching, switching modes, download and use of a real 290 MB in-browser model |
+| Saved foods and export | Logging a saved food without AI, JSON and CSV export |
+| iPhone Shortcut endpoint | Creating a token and logging a meal with it |
+| MCP | Logging and editing a meal, refusing a bad token |
+| Onboarding | Every step |
+| Screens | Dashboard, journal, log, insights, settings and saved foods at phone and desktop widths, light and dark |
+
+## Implemented, not tested
+
+| Feature | Why |
+|---|---|
+| Real photo estimates from Anthropic, OpenAI, Gemini, custom or Ollama models | Needs a key or a server. Response handling is unit tested; estimate accuracy is unknown |
+| Cloud-written summaries | Needs a key |
+| Camera, voice notes and Add to Home Screen on an iPhone | Needs the live site and a phone |
+| The Shortcut built on an iPhone | Needs the live site and a phone |
+| Email sign-in link | Not clicked through from a real email |
+| The deploy script past its login check | Needs the Supabase and Vercel logins |
+| Daily cleanup running on schedule | Access control is tested; the schedule needs Vercel |
+| The 705 MB in-browser model | Only the smaller model was run |
+
+## Partly implemented
+
+| Feature | What is missing |
+|---|---|
+| In-browser summaries | The small model often changes the meaning. Unfaithful text is usually discarded and the original is shown beside anything kept, but a wrong sentence with right numbers can still get through |
+| Installable Shortcut | Setup steps only. Apple requires a shared iCloud link made on a device |
+| Pinning answers | Ready-made questions can be pinned; typed questions with special parameters cannot |
+| Error monitoring | Errors appear in Vercel logs only |
+
+## Missing
+
+- A live site.
+- Notifications. The request made these optional, and no control for them is shown.
+
+## Known risks
+
+- `npm audit` reports 3 issues (2 critical, 1 moderate), all in the test runner. It is not part of the published app.
+- `.env.example` is ignored by Git with the other env files, so it will not be in the repository. `docs/DEPLOYMENT.md` lists every setting.

@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MacroSnap
 
-## Getting Started
+A private food notebook for one person. Photograph or describe a meal, get an estimate of its nutrition, and look for patterns in what you eat. It runs as a website you can add to your iPhone home screen.
 
-First, run the development server:
+Nutrition values are estimates, not medical advice.
+
+## Run it on this computer
+
+You need Node.js 20 or newer and Docker Desktop.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run setup        # checks the tools, starts the local database, creates your account
+npm run dev:local    # then open http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Local runs use a pretend AI unless you choose a provider, so photo results are samples.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Put it online
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run deploy
+```
 
-## Learn More
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it checks |
+|---|---|
+| `npm run typecheck` and `npm run lint` | Code correctness and style |
+| `npm test` | Calculations, matching, security helpers |
+| `npm run test:integration` | Database rules, privacy between accounts, caching (needs the local database) |
+| `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` | The real app in phone and desktop browsers (needs the local database) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where things are
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/app`: pages and API routes
+- `src/lib`: nutrition maths, AI providers, food database, insights
+- `supabase/migrations`: database tables and access rules
+- `scripts`: setup, deploy, demo data
+- `docs`: [deployment](docs/DEPLOYMENT.md), [feature audit](docs/AUDIT.md), [food data](docs/nutrition-dataset.md), [research](docs/research-notes.md)

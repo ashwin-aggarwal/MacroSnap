@@ -1,26 +1,348 @@
 @import "tailwindcss";
 
+/* ------------------------------------------------------------------------
+   MacroSnap design tokens: a scientific field notebook.
+   Light = cream paper with charcoal ink. Dark = charcoal notebook with chalky ink.
+   ------------------------------------------------------------------------ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f3efe4;
+  --paper-2: #e8e2d3;
+  --paper-3: #ddd6c4;
+  --ink: #292d27;
+  --ink-2: #4a4f46;
+  --ink-3: #6f7469;
+  --ink-faint: #9a9d92;
+  --line: #c4beae;
+  --line-soft: #d9d3c2;
+  --rule: rgba(64, 84, 60, 0.16);
+  --forest: #40543c;
+  --forest-ink: #2f3f2c;
+  --olive: #7d8661;
+  --rust: #a06545;
+  --rust-ink: #7f4d33;
+  --brown: #6b4f3a;
+  --mustard: #b08a3c;
+  --highlight: rgba(176, 138, 60, 0.22);
+  --danger: #8f3b2e;
+  --success: #40543c;
+  --focus: #40543c;
+  --shadow: 0 1px 0 rgba(41, 45, 39, 0.08), 0 6px 18px -12px rgba(41, 45, 39, 0.35);
+  --radius: 2px;
+  --grid: rgba(41, 45, 39, 0.08);
+  --grid-strong: rgba(41, 45, 39, 0.16);
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #23261f;
+  --paper-2: #2b2f27;
+  --paper-3: #343931;
+  --ink: #ebe6d6;
+  --ink-2: #cdc8b7;
+  --ink-3: #a8a496;
+  --ink-faint: #7c7a6e;
+  --line: #4b5044;
+  --line-soft: #3b4037;
+  --rule: rgba(205, 200, 183, 0.1);
+  --forest: #9fb48f;
+  --forest-ink: #b7c8a8;
+  --olive: #a3ab82;
+  --rust: #d08a66;
+  --rust-ink: #e0a585;
+  --brown: #b89a7e;
+  --mustard: #d1ad5d;
+  --highlight: rgba(209, 173, 93, 0.22);
+  --danger: #d9846f;
+  --success: #9fb48f;
+  --focus: #9fb48f;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
+  --grid: rgba(235, 230, 214, 0.07);
+  --grid-strong: rgba(235, 230, 214, 0.14);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-forest: var(--forest);
+  --color-forest-ink: var(--forest-ink);
+  --color-olive: var(--olive);
+  --color-rust: var(--rust);
+  --color-rust-ink: var(--rust-ink);
+  --color-brown: var(--brown);
+  --color-mustard: var(--mustard);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --font-hand: var(--font-hand), "Segoe Print", "Bradley Hand", cursive;
+  --font-serif: var(--font-serif), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --shadow-paper: var(--shadow);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 1.5;
+  background-color: var(--paper);
+  /* subtle paper grain */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--ink);
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+::selection {
+  background: var(--highlight);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Handwritten headings */
+.font-hand {
+  font-family: var(--font-hand);
+}
+.font-serif {
+  font-family: var(--font-serif);
+}
+.font-sans {
+  font-family: var(--font-sans);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Underlined heading with a slightly uneven hand-drawn rule */
+.heading-rule {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 2px;
+}
+.heading-rule::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -4px;
+  bottom: -2px;
+  height: 6px;
+  /* A mask, because an image cannot inherit the theme colour. */
+  background: var(--ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3.5 C 30 2, 60 5, 90 3 S 150 1.5, 199 3.2' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;
+  mask-size: 100% 100%;
+  opacity: 0.9;
+}
+
+/* Notebook ruled paper for lists and sheets */
+.ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, var(--rule) 27px, var(--rule) 28px);
+  background-origin: content-box;
+}
+
+/* Graph paper for chart backgrounds */
+.graph-paper {
+  background-color: var(--paper-2);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-strong) 1px, transparent 1px);
+  background-size:
+    12px 12px,
+    12px 12px,
+    60px 60px,
+    60px 60px;
+}
+
+/* A sheet of paper: thin border, square corners, faint shadow */
+.sheet {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.sheet-2 {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* Hand-drawn border variant (slightly irregular stroke) */
+.sketch-border {
+  border: 1.5px solid var(--ink);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+/* Tape / sticker label */
+.tape {
+  display: inline-block;
+  background: var(--highlight);
+  padding: 0 6px;
+  transform: rotate(-1.2deg);
+}
+
+/* Ink-like strokes in SVG charts */
+.ink-stroke {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Photo with a thin mounted-print border */
+.photo-print {
+  border: 1px solid var(--line);
+  padding: 3px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+/* Inputs */
+.field {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.7rem;
+  font-family: var(--font-sans);
+  font-size: 16px; /* prevents iOS zoom */
+  color: var(--ink);
+}
+.field::placeholder {
+  color: var(--ink-faint);
+}
+.field:focus {
+  border-color: var(--forest);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--rule);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    transform 60ms ease;
+  touch-action: manipulation;
+}
+.btn:hover {
+  background: var(--paper-2);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--paper);
+}
+.btn-primary:hover {
+  background: var(--forest-ink);
+}
+.dark .btn-primary {
+  color: #1d2119;
+}
+.btn-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.btn-danger:hover {
+  background: rgba(143, 59, 46, 0.08);
+}
+.btn-ghost {
+  border-color: transparent;
+}
+.btn-sm {
+  min-height: 2rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.82rem;
+}
+
+/* Chips */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.15rem 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  background: var(--paper);
+}
+.chip-active {
+  border-color: var(--forest);
+  color: var(--forest-ink);
+  background: var(--rule);
+}
+
+/* Utilities */
+.safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.annotation {
+  font-family: var(--font-hand);
+  color: var(--ink-3);
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+.caps {
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.68rem;
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--forest);
 }
