@@ -10,7 +10,7 @@ Compared with the original MacroSnap request.
 | Sign-in and privacy | Password sign-in, closed pages and API routes, separation between accounts, private photo storage, account deletion including photo files |
 | Logging | Text and photo meals, review before saving, automatic saving, failure and retry without duplicates, HEIC conversion with metadata removed |
 | Meals | Correcting in words, deleting and undoing, ingredient totals |
-| Nutrition | Totals, unit conversion, unknown values, data coverage, gap wording, 1,142 built-in USDA foods |
+| Nutrition | Totals, unit conversion, unknown values, data coverage, gap wording, 7,690 built-in USDA foods |
 | Dashboard | Adding and reordering widgets, saving, presets, micronutrients, monthly summary, custom comparison |
 | Insights | Running and pinning a ready-made question; the calculation engine behind all 21 questions |
 | Summaries | Computed summaries, caching, switching modes, download and use of a real 290 MB in-browser model |

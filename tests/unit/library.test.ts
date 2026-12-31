@@ -189,7 +189,7 @@ describe("estimates with a library", () => {
     expect(missingWords("fortune cookie", "Cookies, oatmeal, commercially prepared")).toEqual(["fortune"]);
     expect(missingWords("white rice, cooked", "Rice, white, long-grain, regular, cooked")).toEqual([]);
     expect(missingWords("chicken breast, grilled", "Chicken, broilers or fryers, breast, meat only, cooked, roasted")).toEqual([]);
-    const r = await resolveEstimate(est(ing({ name: "fortune cookie", grams: 8 })));
-    expect(r.assumptions.some((a) => a.text.includes('No exact match for "fortune cookie"'))).toBe(true);
+    const r = await resolveEstimate(est(ing({ name: "dragonfruit cookie", grams: 8 })));
+    expect(r.assumptions.some((a) => a.text.includes('No exact match for "dragonfruit cookie"'))).toBe(true);
   });
 });

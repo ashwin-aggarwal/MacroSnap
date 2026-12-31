@@ -24,8 +24,26 @@ describe("bundled food search", () => {
     ["toast", /^bread.*toasted/i],
     ["olive oil", /^oil, olive/i],
     ["dried egg", /^egg.*dried/i],
+    // The longer list must not push aside ordinary foods.
+    ["beer", /beverage, beer/i],
+    ["red wine", /beverage, wine/i],
+    ["pretzels", /pretzels, hard/i],
+    ["hot dog", /^frankfurter/i],
+    ["fortune cookies", /^cookies, fortune/i],
+    ["filet mignon", /^beef, tenderloin.*cooked/i],
   ])("ranks %s sensibly", (query, expected) => {
     expect(bestBundledMatch(query)?.description).toMatch(expected);
+  });
+
+  it("tells plain chicken tenderloin from breaded tenders and from skin-on chicken", () => {
+    for (const q of ["chicken tenderloin", "grilled chicken tenderloins", "chicken tenderloin, roasted", "chicken tenders, grilled"]) {
+      const m = bestBundledMatch(q)!;
+      expect(m.description).toMatch(/breast, skinless.*meat only, cooked/i);
+      expect(m.per100g.calories).toBeLessThan(170);
+    }
+    expect(bestBundledMatch("raw chicken tenderloin")?.description).toMatch(/breast, skinless.*raw/i);
+    for (const q of ["chicken tenders", "breaded chicken tenders", "fried chicken tenders", "crispy chicken tenders"]) expect(bestBundledMatch(q)?.description).toMatch(/tenders/i);
+    expect(bestBundledMatch("pork tenderloin")?.description).toMatch(/^pork.*tenderloin/i);
   });
 
   it("returns results sorted by score", () => {

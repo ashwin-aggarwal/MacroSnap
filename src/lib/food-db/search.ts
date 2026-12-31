@@ -1,4 +1,4 @@
-import { BUNDLED, type BundledFood } from "./bundled";
+import { BUNDLED, MORE_FOODS, type BundledFood } from "./bundled";
 import type { NutrientNumbers } from "@/lib/nutrition/types";
 
 export interface FoodMatch {
@@ -90,6 +90,7 @@ const EVERYDAY: Record<string, string> = {
   toast: "Bread, white, commercially prepared, toasted",
   milk: "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
 };
+const GRILLED_BREAST = "Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled";
 Object.assign(EVERYDAY, {
   oatmeal: OATS,
   porridge: OATS,
@@ -107,7 +108,31 @@ Object.assign(EVERYDAY, {
   tuna: "Fish, tuna, light, canned in water, drained solids",
   "turkey breast": "Turkey, whole, breast, meat only, cooked, roasted",
   coffee: "Beverages, coffee, brewed, prepared with tap water",
+  "hot dog": "Frankfurter, beef, heated",
+  meatballs: "Meatballs, frozen, Italian style",
+  mayonnaise: "Salad dressing, mayonnaise, regular",
+  mayo: "Salad dressing, mayonnaise, regular",
+  crab: "Crustaceans, crab, blue, cooked, moist heat",
+  "rotisserie chicken": "Chicken, broilers or fryers, rotisserie, original seasoning, thigh, meat and skin, cooked",
+  "chicken nuggets": "Chicken, nuggets, white meat, precooked, frozen, not reheated",
+  "chicken thigh": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
+  "chicken drumstick": "Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted",
+  "chicken wings": "Chicken, broilers or fryers, wing, meat and skin, cooked, roasted",
+  "grilled chicken breast": GRILLED_BREAST,
+  "grilled skinless chicken breast": GRILLED_BREAST,
+  "fried chicken tenders": "Fast foods, chicken tenders",
+  "raw skinless chicken breast": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+  "pork tenderloin": "Pork, fresh, loin, tenderloin, separable lean and fat, cooked, roasted",
 });
+const TENDERLOIN = 'Beef, tenderloin, steak, separable lean and fat, trimmed to 1/8" fat, all grades, cooked, broiled';
+const SIRLOIN = 'Beef, top sirloin, steak, separable lean and fat, trimmed to 0" fat, all grades, cooked, broiled';
+const RIBEYE = 'Beef, rib eye steak, boneless, lip off, separable lean and fat, trimmed to 0" fat, all grades, cooked, grilled';
+for (const how of ["", "grilled ", "cooked "]) {
+  for (const name of ["beef tenderloin", "filet mignon", "tenderloin steak"]) EVERYDAY[how + name] = TENDERLOIN;
+  for (const name of ["steak", "sirloin", "sirloin steak", "beef steak"]) EVERYDAY[how + name] = SIRLOIN;
+  for (const name of ["ribeye", "ribeye steak", "rib eye steak"]) EVERYDAY[how + name] = RIBEYE;
+  EVERYDAY[`${how}flank steak`] = 'Beef, flank, steak, separable lean and fat, trimmed to 0" fat, all grades, cooked, broiled';
+}
 const RICE = /^Rice, white, (long|medium|short)-grain.*cooked/i;
 
 const PREP_TOKENS = new Set(["cooked", "raw", "roasted", "grilled", "fried", "baked", "boiled", "steamed", "broiled", "sauteed", "sautéed", "braised", "stewed", "scrambled", "poached", "toasted"]);
@@ -153,7 +178,7 @@ function everydayId(query: string): string | undefined {
   if (!everydayIds) {
     everydayIds = new Map();
     for (const [name, description] of Object.entries(EVERYDAY)) {
-      const food = BUNDLED.foods.find((f) => f.description === description);
+      const food = [...BUNDLED.foods, ...MORE_FOODS].find((f) => f.description === description);
       if (food) everydayIds.set(keyOf(name), food.id);
     }
     const rice = BUNDLED.foods.find((f) => RICE.test(f.description));
@@ -213,18 +238,50 @@ export function scoreFood(query: string, f: BundledFood): number {
   return Math.max(0, Math.min(1, score / 1.3));
 }
 
+/** A brand or a special version nobody asked for: "McDONALD'S", "fat free", "meatless". */
+function unasked(query: string, description: string): number {
+  const q = query.toLowerCase();
+  const brand = description.match(/[A-Z]{3,}/g)?.some((w) => w !== "USDA" && !q.includes(w.toLowerCase()));
+  const special = description.match(/fat[- ]free|low[- ]?fat|low sodium|reduced|meatless|imitation|microwaved|uncooked|unheated|skin only|dough|substitute|topping|relish/gi)?.some((w) => !q.includes(w.toLowerCase()));
+  return (brand ? 0.15 : 0) + (special ? 0.1 : 0);
+}
+
+/**
+ * USDA has no plain chicken tenderloin. It is the inner strip of the breast, so use skinless breast meat,
+ * prepared the same way. Breaded and fried tenders are a different food and keep their own entries.
+ */
+function sameFood(query: string): string {
+  const t = tokenize(query);
+  const tender = t.some((w) => w === "tenderloin" || w === "tender");
+  if (!tender || !t.includes("chicken")) return query;
+  if (t.some((w) => /^(barrel|applebee|platter|kid|menu)$/.test(w))) return query;
+  if (t.some((w) => /^(fried|crisp|batter|crunchy|fast)/.test(w))) return "fried chicken tenders";
+  if (t.some((w) => /^(bread|panko|nugget|frozen)/.test(w))) return "chicken tenders breaded prepared";
+  // "Chicken tenders" alone usually means the breaded kind; "tenderloin" means the plain cut.
+  const prep = t.filter((w) => PREP_TOKENS.has(w));
+  if (!t.includes("tenderloin") && prep.length === 0) return "chicken tenders breaded prepared";
+  return t.includes("raw") ? "raw skinless chicken breast" : "grilled skinless chicken breast";
+}
+
 export function searchBundledFoods(query: string, limit = 8): FoodMatch[] {
-  const q = query.trim();
+  const q = sameFood(query.trim());
   if (!q) return [];
-  const scored: FoodMatch[] = [];
   const everyday = everydayId(q);
-  for (const f of BUNDLED.foods) {
-    const score = f.id === everyday ? 0.98 : scoreFood(q, f);
-    if (score > 0.15) {
-      scored.push({ id: f.id, description: f.description, category: f.category ?? null, source: f.source, score, per100g: f.per100g, portions: f.portions ?? [] });
-    }
-  }
-  scored.sort((a, b) => b.score - a.score);
+  const rank = (foods: BundledFood[], less: (f: BundledFood) => number): FoodMatch[] =>
+    foods
+      .map((f) => ({ f, score: f.id === everyday ? 0.98 : scoreFood(q, f) - less(f) }))
+      .filter((x) => x.score > 0.15)
+      .sort((x, y) => y.score - x.score)
+      .slice(0, limit)
+      .map(({ f, score }) => ({ id: f.id, description: f.description, category: f.category ?? null, source: f.source, score, per100g: f.per100g, portions: f.portions ?? [] }));
+  const main = rank(BUNDLED.foods, () => 0);
+  const more = rank(MORE_FOODS, (f) => unasked(q, f.description));
+  // The short list answers ordinary words. The long one goes first only when it explains more of what was asked.
+  const gaps = (m: FoodMatch | undefined) => (!m || m.score < 0.35 ? Infinity : missingWords(q, m.description).length);
+  const moreFirst = more[0]?.id === everyday || (main[0]?.id !== everyday && gaps(more[0]) < gaps(main[0]));
+  const [lead, rest] = moreFirst ? [more, main] : [main, more];
+  const cap = (lead[0]?.score ?? 1) - 0.001;
+  const scored = [...lead, ...rest.map((m) => ({ ...m, score: Math.min(m.score, cap) }))].sort((x, y) => y.score - x.score);
   return scored.slice(0, limit);
 }
 
