@@ -27,14 +27,26 @@ test("your AI: models with prices, and a bad key is refused", async ({ page }, i
 test("layout by hand, and back", async ({ page }) => {
   await login(page);
   await page.goto("/settings");
+  expect((await page.request.post("/api/meals", { data: { context: "chicken bowl" } })).ok()).toBe(true);
+  await page.getByLabel("Paper", { exact: true }).focus();
   await page.getByLabel("Paper", { exact: true }).selectOption("grid");
   await expect(page.locator(".desk")).toHaveAttribute("data-paper", "grid");
-  await page.getByLabel("Week chart", { exact: true }).selectOption("off");
+  await expect(page.getByLabel("Paper", { exact: true })).toBeFocused();
+  // Several quick changes must all be kept.
+  const last = page.waitForResponse((r) => r.url().endsWith("/api/preferences") && (r.request().postData() ?? "").includes("ledger"));
+  for (const name of ["Week chart", "Ingredient lists", "Day ledger (nutrient table)"]) await page.getByLabel(name, { exact: true }).selectOption("off");
+  await last;
   await expect(page.getByText("Layout saved").first()).toBeVisible();
   await expect(async () => {
     await page.goto("/");
     await expect(page.getByTestId("week-grid")).toHaveCount(0, { timeout: 1000 });
   }).toPass();
+  for (const url of ["/journal?view=week", "/journal?q=chicken"]) {
+    await page.goto(url);
+    await expect(page.getByTestId("meal-card")).toHaveCount(1);
+    await expect(page.getByText("chicken breast, grilled")).toHaveCount(0);
+    await expect(page.getByText("Day ledger", { exact: false })).toHaveCount(0);
+  }
   await page.goto("/settings");
   await page.getByRole("button", { name: "Reset to the original layout" }).click();
   await expect(page.locator(".desk")).toHaveAttribute("data-paper", "dots");
@@ -74,8 +86,16 @@ test("layout chat: look changes at once, meals only after Apply, both undo", asy
 
   await say("break the rules");
   await expect(chat.getByText("I could not do that with the changes I am allowed to make.")).toBeVisible();
+  await say("blue");
+  const blue = chat.getByTestId("chat-change").nth(2);
+  await expect(page.locator(".desk")).toHaveAttribute("data-highlighter", "blue");
+  await expect(look.getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await blue.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator(".desk")).toHaveAttribute("data-highlighter", "pink");
   await look.getByRole("button", { name: "Undo" }).click();
   await expect(page.locator(".desk")).toHaveAttribute("data-highlighter", "yellow");
+  await chat.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: "Change it by chatting" })).toBeFocused();
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
