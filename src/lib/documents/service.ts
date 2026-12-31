@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { visionProviderFor } from "@/lib/ai/credentials";
+import { simpleProviderFor, visionProviderFor } from "@/lib/ai/credentials";
 import { DOCUMENT_PROMPT_VERSION, DOCUMENT_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { AiDocumentSchema, type AiDocument } from "@/lib/ai/schema";
 import { AiProviderError, type ImageInput, type PdfInput } from "@/lib/ai/types";
@@ -85,7 +85,9 @@ export async function addDocument(ctx: UserContext, input: DocumentInput, title:
   const { count } = await ctx.db.from("nutrition_documents").select("id", { count: "exact", head: true }).eq("user_id", ctx.userId);
   if ((count ?? 0) >= MAX_DOCUMENTS) throw new HttpError(409, `You can keep ${MAX_DOCUMENTS} documents. Delete one you no longer need first.`, "too_many_documents");
 
-  const provider = await visionProviderFor(ctx);
+  // Copying a PDF or text is easy: the cheapest Claude got 240 of 240 numbers right on a 30-food menu, like the dearest. Photos are harder to read.
+  const photos = "photos" in input;
+  const provider = await (photos ? visionProviderFor(ctx) : simpleProviderFor(ctx));
   const files: { path: string; data: Buffer; type: string }[] = [];
   let images: ImageInput[] | undefined;
   let pdf: PdfInput | undefined;
@@ -118,7 +120,7 @@ export async function addDocument(ctx: UserContext, input: DocumentInput, title:
   let res;
   try {
     // One try only: a long document is the most expensive thing the app reads.
-    res = await provider.structured({ system: DOCUMENT_SYSTEM_PROMPT, text, images, pdf, schema: AiDocumentSchema, schemaName: "food_document", effort: "low", maxOutputTokens: 16_000, timeoutMs: 240_000, maxRetries: 0 });
+    res = await provider.structured({ system: DOCUMENT_SYSTEM_PROMPT, text, images, pdf, schema: AiDocumentSchema, schemaName: "food_document", effort: "low", maxOutputTokens: photos ? 16_000 : 24_000, timeoutMs: 240_000, maxRetries: 0 });
   } catch (err) {
     if (ctx.admin) await recordInference(ctx.admin, { userId: ctx.userId, purpose: "label", provider: provider.id, model: provider.model, status: "error", errorCode: err instanceof AiProviderError ? err.code : "unknown", usage: err instanceof AiProviderError ? err.usage : null, latencyMs: Date.now() - start });
     if (err instanceof AiProviderError && err.code === "invalid_response") throw new HttpError(422, "That document could not be read in one go. Try fewer pages or a shorter list.", "unreadable_document");

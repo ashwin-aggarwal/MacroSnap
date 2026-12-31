@@ -3,7 +3,7 @@ import { env } from "@/lib/env";
 import { HttpError } from "@/lib/http/errors";
 import type { Db } from "@/lib/supabase/server";
 import type { UserContext } from "@/lib/user/context";
-import { isKeyProvider, offersModel, type KeyProvider } from "./catalog";
+import { budgetModel, isKeyProvider, offersModel, type KeyProvider } from "./catalog";
 import { openKey, sealKey } from "./key-crypto";
 import { DEFAULT_MODELS } from "./pricing";
 import { buildProvider, describeProvider, getVisionProvider, providerStatus, type ProviderConfigStatus } from "./registry";
@@ -87,9 +87,20 @@ export async function ownProvider(ctx: Ctx, model?: string): Promise<AiProvider 
   return buildProvider(provider, model ?? (offersModel(provider, data.model) ? data.model : DEFAULT_MODELS[provider]), key);
 }
 
-/** The AI that reads this person's photos and notes. */
+/** The AI for photos of meals and menus, where the model has to judge: the one the person chose. */
 export async function visionProviderFor(ctx: Ctx): Promise<AiProvider> {
   return (await ownProvider(ctx)) ?? getVisionProvider();
+}
+
+/**
+ * The AI for jobs that mostly copy or follow instructions: typed meals,
+ * corrections, labels, PDFs, web lookups and the layout chat. Always the same
+ * company's cheapest model, so choosing a frontier model stays affordable.
+ */
+export async function simpleProviderFor(ctx: Ctx): Promise<AiProvider> {
+  if (isKeyProvider(ctx.prefs.ai_provider)) return (await ownProvider(ctx, budgetModel(ctx.prefs.ai_provider)))!;
+  const e = env();
+  return isKeyProvider(e.AI_PROVIDER) ? buildProvider(e.AI_PROVIDER, budgetModel(e.AI_PROVIDER)) : getVisionProvider();
 }
 
 export async function statusFor(ctx: Ctx): Promise<{ vision: ProviderConfigStatus; summary: ProviderConfigStatus }> {

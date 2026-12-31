@@ -38,7 +38,7 @@ export function AiKeySettings({ keys, active, serverName, serverIsMock, monthlyL
   return (
     <div className="space-y-4 font-sans text-sm">
       <p>
-        Reading your meals now: <span className="hl">{active ? `your ${CATALOG[active].company} key, ${CATALOG[active].models.find((m) => m.id === keys.find((k) => k.provider === active)?.model)?.name ?? "model not set"}` : serverIsMock ? "demo mode, with made-up results" : `${serverName}, set up on the server`}</span>
+        Reading your photos now: <span className="hl">{active ? `your ${CATALOG[active].company} key, ${CATALOG[active].models.find((m) => m.id === keys.find((k) => k.provider === active)?.model)?.name ?? "model not set"}` : serverIsMock ? "demo mode, with made-up results" : `${serverName}, set up on the server`}</span>
       </p>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="AI company">
@@ -79,6 +79,7 @@ export function AiKeySettings({ keys, active, serverName, serverIsMock, monthlyL
               <span className="whitespace-nowrap text-ink-3 tabular">about {fmtSmallUsd(photoCostUsd(open, m.id))} a photo</span>
             </label>
           ))}
+          <p className="mt-1 text-ink-3">This model reads photos of meals and menus. Typed meals, corrections, labels, PDFs, online lookups and the layout chat always use {company.models[0].name}, the cheapest one.</p>
         </fieldset>
 
         <div>

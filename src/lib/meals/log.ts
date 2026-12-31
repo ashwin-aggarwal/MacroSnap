@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { visionProviderFor } from "@/lib/ai/credentials";
+import { simpleProviderFor, visionProviderFor } from "@/lib/ai/credentials";
 import { CORRECTION_PROMPT_VERSION, CORRECTION_SYSTEM_PROMPT, LABEL_PROMPT_VERSION, LABEL_SYSTEM_PROMPT, VISION_PROMPT_VERSION, VISION_SYSTEM_PROMPT, correctionUserText, visionUserText, type KnownFoods } from "@/lib/ai/prompts";
 import { AiCorrectionSchema, AiLabelSchema, AiMealEstimateSchema, type AiIngredient, type AiMealEstimate } from "@/lib/ai/schema";
 import { AiProviderError, type ImageInput } from "@/lib/ai/types";
@@ -135,7 +135,7 @@ async function findFailedAttempt(ctx: UserContext, sha: string | null, context: 
 const MAX_OUTPUT_TOKENS = 4000;
 
 async function runVision(ctx: UserContext, images: ImageInput[], context: string | null, known: KnownFoods, mealIdForRecord?: string | null): Promise<{ estimate: AiMealEstimate; meta: EstimationMeta; inferenceRecordId: string | null }> {
-  const provider = await visionProviderFor(ctx);
+  const provider = await (images.length ? visionProviderFor(ctx) : simpleProviderFor(ctx));
   const limits = await checkInferenceLimits(ctx.db, ctx.userId, ctx.timeZone);
   if (!limits.allowed && provider.id !== "mock") throw new HttpError(429, limits.reason ?? "AI request limit reached", "limit_reached");
   const start = Date.now();
@@ -351,7 +351,7 @@ function knownMacros(n: NutrientMap): AiIngredient["estimated_macros"] {
 /** Natural-language correction: the model rewrites the ingredient list; nutrition is recomputed deterministically. */
 export async function correctMeal(ctx: UserContext, mealId: string, correction: string): Promise<{ meal: Meal; summary: string }> {
   const meal = await getMeal(ctx.db, ctx.userId, mealId);
-  const provider = await visionProviderFor(ctx);
+  const provider = await simpleProviderFor(ctx);
   const limits = await checkInferenceLimits(ctx.db, ctx.userId, ctx.timeZone);
   if (!limits.allowed && provider.id !== "mock") throw new HttpError(429, limits.reason ?? "AI request limit reached", "limit_reached");
   const current = {
@@ -428,7 +428,7 @@ export interface LabelScan {
 /** Read a package label into a draft. Nothing is saved to the library until the person confirms it. */
 export async function scanLabel(ctx: UserContext, photos: Buffer[]): Promise<LabelScan> {
   if (photos.length === 0) throw new HttpError(400, "Add a photo of the label.", "empty");
-  const provider = await visionProviderFor(ctx);
+  const provider = await simpleProviderFor(ctx);
   const limits = await checkInferenceLimits(ctx.db, ctx.userId, ctx.timeZone);
   if (!limits.allowed && provider.id !== "mock") throw new HttpError(429, limits.reason ?? "AI request limit reached", "limit_reached");
   const { ids, images } = await storePhotos(ctx, photos);

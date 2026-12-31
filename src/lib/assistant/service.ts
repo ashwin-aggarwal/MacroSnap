@@ -1,7 +1,5 @@
 import "server-only";
-import { budgetModel, isKeyProvider } from "@/lib/ai/catalog";
-import { ownProvider } from "@/lib/ai/credentials";
-import { buildProvider } from "@/lib/ai/registry";
+import { simpleProviderFor } from "@/lib/ai/credentials";
 import { AiProviderError, type AiProvider } from "@/lib/ai/types";
 import { getLayout } from "@/lib/dashboard/repo";
 import { PRESETS, WIDGET_LIST, widgetTitle } from "@/lib/dashboard/widgets";
@@ -51,13 +49,6 @@ export interface ChatAnswer {
   isMock: boolean;
 }
 
-/** Always the company's budget model, whatever is chosen for photos: picking from a list does not need more. */
-export async function chatProviderFor(ctx: UserContext): Promise<AiProvider> {
-  if (isKeyProvider(ctx.prefs.ai_provider)) return (await ownProvider(ctx, budgetModel(ctx.prefs.ai_provider)))!;
-  const e = env();
-  return buildProvider(e.AI_PROVIDER, isKeyProvider(e.AI_PROVIDER) ? budgetModel(e.AI_PROVIDER) : e.AI_MODEL);
-}
-
 /** Stops before anything is sent. Returns nothing: a refusal is thrown with a reason the person can read. */
 async function checkChatBudget(ctx: UserContext, provider: AiProvider, inputChars: number): Promise<void> {
   if (provider.id === "mock") return;
@@ -83,7 +74,7 @@ const quote = (s: string) => s.replace(/"""/g, "'''");
 export async function askChat(ctx: UserContext, message: string, history: ChatTurn[]): Promise<ChatAnswer> {
   const burst = await rateLimit(ctx.admin, `chat:${ctx.userId}`, 6, 60);
   if (!burst.ok) throw new HttpError(429, "One moment: too many messages at once.", "rate_limited");
-  const provider = await chatProviderFor(ctx);
+  const provider = await simpleProviderFor(ctx);
 
   const [layout, { data: rows, error }] = await Promise.all([
     getLayout(ctx.db, ctx.userId),
