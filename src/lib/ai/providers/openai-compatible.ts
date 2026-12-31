@@ -25,6 +25,7 @@ export class OpenAICompatibleProvider implements AiProvider {
   supportsImages: boolean;
   supportsJsonSchema: boolean;
   supportsPdf: boolean;
+  supportsWebSearch = false;
   private client: OpenAI;
   private label: string;
 

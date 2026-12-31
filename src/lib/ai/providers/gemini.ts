@@ -16,6 +16,7 @@ export class GeminiProvider implements AiProvider {
   id = "gemini" as const;
   supportsImages = true;
   supportsPdf = true;
+  supportsWebSearch = false;
   supportsJsonSchema = true;
   private client: GoogleGenAI;
 

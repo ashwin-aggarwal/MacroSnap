@@ -51,8 +51,8 @@ export const isKeyProvider = (p: string | null | undefined): p is KeyProvider =>
 export const offersModel = (provider: KeyProvider, model: string) => CATALOG[provider].models.some((m) => m.id === model);
 export const budgetModel = (provider: KeyProvider) => CATALOG[provider].models[0].id;
 
-/** One photo with the instructions around it, and an answer with a little thinking. Real meals vary around this. */
-export const PHOTO_TOKENS = { input: 3000, output: 800 };
+/** One photo with the instructions around it, and an answer with a little thinking. Measured with Opus 5.6 on two real plates; smaller models write less. */
+export const PHOTO_TOKENS = { input: 4400, output: 1400 };
 
 export const photoCostUsd = (provider: KeyProvider, model: string) => estimateCostUsd(provider, model, PHOTO_TOKENS.input, PHOTO_TOKENS.output) ?? 0;
 

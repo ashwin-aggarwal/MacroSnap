@@ -90,3 +90,31 @@ test("pasted text and recipes land in their own sections", async ({ page }) => {
   await page.getByTestId("section-meals").click();
   await expect(page.getByRole("article", { name: "Sunday chili" })).toBeVisible();
 });
+
+test("a food that is not in the list can be looked up online, with its source", async ({ page }, info) => {
+  await login(page);
+  await page.goto("/saved?add=1");
+  const dialog = page.getByRole("dialog");
+  const find = async (words: string) => {
+    await dialog.getByLabel("Food to search for").fill(words);
+    await dialog.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByTestId("look-online").click();
+  };
+  await dialog.getByRole("button", { name: "Search for a food" }).click();
+  await find("nowhere stew");
+  await expect(dialog.getByRole("alert")).toContainText("No page with clear numbers");
+  await find("mock grill chicken burrito");
+  await expect(dialog.getByRole("link", { name: "Open example.com" })).toHaveAttribute("href", "https://example.com/mock-grill/nutrition");
+  await expect(dialog.getByLabel(/^Calories/)).toHaveValue("760");
+  await page.screenshot({ path: `${shots}${info.project.name}-lookup.png` });
+  await page.getByTestId("saved-editor-save").click();
+  await expect(page.getByRole("article", { name: "Chicken burrito" })).toContainText("a web page");
+
+  // Asking again finds the saved one, without paying for another search.
+  await page.goto("/saved?add=1");
+  await dialog.getByRole("button", { name: "Search for a food" }).click();
+  await find("mock grill chicken burrito");
+  await expect(dialog).toContainText("You already have");
+  await dialog.getByRole("button", { name: "Use the one I have" }).click();
+  await expect(page.getByRole("article", { name: "Chicken burrito" })).toHaveCount(1);
+});

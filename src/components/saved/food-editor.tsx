@@ -7,6 +7,7 @@ import { SOURCE_SHORT } from "@/lib/format";
 import { NUTRIENTS, type NutrientKey } from "@/lib/nutrients/registry";
 import type { SavedFood } from "@/lib/saved-foods/service";
 import { EDIT_MACROS, EDIT_OTHERS, emptyIngredient, hasAiValues, toBody, withValue, type FoodDraft } from "./draft";
+import { SourceLink } from "./source-link";
 import { IngredientRow } from "./ingredient-row";
 
 const KINDS: SavedFood["kind"][] = ["food", "recipe", "meal", "restaurant", "supplement"];
@@ -69,7 +70,8 @@ export function FoodEditor({ start, onClose, onSaved }: { start: EditorStart; on
               <a href={start.photoUrl} target="_blank" rel="noreferrer" className="photo-print w-24 shrink-0 self-start"><img src={start.photoUrl} alt="The label you photographed (opens larger)" className="h-28 w-full object-cover" /></a>
             )}
             <div className="space-y-1">
-              <p className="font-serif">Compare these with the package and fix anything wrong. Blank means unknown.</p>
+              <p className="font-serif">Compare these with {draft.dataSource === "web" ? "the page they came from" : draft.dataSource === "document" ? "the document" : "the package"} and fix anything wrong. Blank means unknown.</p>
+              {draft.dataSource === "web" && <p className="font-sans text-sm"><SourceLink detail={draft.sourceDetail} /> Many nutrition sites aren’t run by the restaurant or brand itself.</p>}
               {start.isMock && <Annotation>(mock label: AI_PROVIDER=mock)</Annotation>}
               {start.warnings!.map((w) => (
                 <p key={w} className="font-sans text-sm text-rust-ink">{w}</p>

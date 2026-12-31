@@ -7,6 +7,7 @@ export class AnthropicProvider implements AiProvider {
   id = "anthropic" as const;
   supportsImages = true;
   supportsPdf = true;
+  supportsWebSearch = true;
   supportsJsonSchema = true;
   private client: Anthropic;
 
@@ -33,17 +34,19 @@ export class AnthropicProvider implements AiProvider {
           max_tokens: req.maxOutputTokens,
           system: req.system,
           messages: [{ role: "user", content }],
+          ...(req.webSearches && { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: req.webSearches }] satisfies Anthropic.ToolUnion[] }),
           output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "low" },
         },
         { timeout: req.timeoutMs ?? 60_000, maxRetries: req.maxRetries },
       );
-      const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
+      const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens, webSearches: response.usage.server_tool_use?.web_search_requests ?? 0 };
       if (response.stop_reason === "refusal") throw new AiProviderError("The model declined this request.", "refused", false, usage);
       if (response.stop_reason !== "end_turn" || !response.parsed_output) {
         throw new AiProviderError(`No usable output (stop_reason=${response.stop_reason})`, "invalid_response", true, usage);
       }
       return {
         data: response.parsed_output as T,
+        sources: response.content.flatMap((b) => (b.type === "web_search_tool_result" && Array.isArray(b.content) ? b.content.map((r) => r.url) : [])),
         usage,
         provider: "anthropic",
         model: this.model,

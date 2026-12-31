@@ -55,6 +55,10 @@ For each ingredient, the first of these that has an answer is used:
 
 Amounts are converted by exact arithmetic. A volume is turned into grams only when the food says how much a serving weighs, except for an estimated portion, where 1 g per ml is assumed and noted.
 
+## Looked up online
+
+Restaurant and brand-name foods can be searched for on the web, only when the person presses the button. Saved foods are checked first. Claude Haiku searches at most twice, 10 lookups a day, about 1 to 3 cents each including Anthropic's search fee. The result names its page, which must be one the search really returned, and is saved only after the person checks it.
+
 ## Barcodes
 
 Barcodes are read on the device. The number is looked up in the person's own foods, then in products already fetched, then in [Open Food Facts](https://world.openfoodfacts.org). Its data is made by volunteers and licensed under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), so the app shows it for checking before saving and names it as the source. Anyone publishing a database built from it must keep that license.
