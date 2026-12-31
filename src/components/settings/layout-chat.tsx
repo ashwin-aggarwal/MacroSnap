@@ -31,12 +31,19 @@ export function LayoutChat({ isMock }: { isMock: boolean }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const opened = useRef(false);
   const nextId = useRef(0);
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [entries, busy]);
+
+  // Undo goes back in order: an older change to the same thing waits until the newer one is undone.
+  const applied = entries.flatMap((e) => (e.role === "chat" ? e.items.filter((it) => it.status === "applied") : []));
+  const canUndo = (change: Change) => !applied.slice(applied.findIndex((it) => it.change === change) + 1).some((it) => it.change.apply.some((c) => change.apply.some((d) => d.path === c.path)));
+  /** The pressed button goes away, so keep the keyboard on its card. */
+  const stay = (button: HTMLElement) => button.closest<HTMLElement>("[data-testid=chat-change]")?.focus();
 
   const update = (entryId: number, index: number, patch: Partial<Item>) =>
     setEntries((all) => all.map((e) => (e.id === entryId && e.role === "chat" ? { ...e, items: e.items.map((it, i) => (i === index ? { ...it, ...patch } : it)) } : e)));
@@ -75,7 +82,19 @@ export function LayoutChat({ isMock }: { isMock: boolean }) {
 
   if (!open) {
     return (
-      <Button variant="primary" className="min-h-11" onClick={() => setOpen(true)}>
+      <Button
+        variant="primary"
+        className="min-h-11"
+        ref={(el) => {
+          if (!el || !opened.current) return;
+          opened.current = false; // Once, after Close.
+          el.focus();
+        }}
+        onClick={() => {
+          opened.current = true;
+          setOpen(true);
+        }}
+      >
         Change it by chatting
       </Button>
     );
@@ -84,7 +103,7 @@ export function LayoutChat({ isMock }: { isMock: boolean }) {
     <section aria-label="Layout chat" className="sheet-2 space-y-3 p-3 font-sans text-sm">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-hand text-lg font-semibold">Change it by chatting</h3>
-        <Button size="sm" variant="ghost" className="min-h-10" onClick={() => setOpen(false)}>
+        <Button size="sm" variant="ghost" className="!min-h-10" onClick={() => setOpen(false)}>
           Close
         </Button>
       </div>
@@ -96,7 +115,7 @@ export function LayoutChat({ isMock }: { isMock: boolean }) {
             <p className={e.role === "person" ? "hl text-left" : ""}>{e.text}</p>
             {e.role === "chat" &&
               e.items.map((it, i) => (
-                <div key={i} className="sheet p-3" data-testid="chat-change">
+                <div key={i} tabIndex={-1} className="sheet p-3" data-testid="chat-change">
                   <ul>
                     {it.change.lines.map((line, j) => (
                       <li key={j} className={`break-words ${it.change.kind === "entry" && j === 0 ? "font-semibold" : ""}`}>
@@ -108,21 +127,30 @@ export function LayoutChat({ isMock }: { isMock: boolean }) {
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {it.status === "working" && <Spinner />}
                     {(it.status === "waiting" || it.status === "failed") && it.change.kind === "entry" && (
-                      <Button size="sm" variant="primary" className="min-h-10" onClick={() => void act(e.id, i, it.change, "apply")}>
+                      <Button size="sm" variant="primary" className="!min-h-10" onClick={(ev) => {
+                          stay(ev.currentTarget);
+                          void act(e.id, i, it.change, "apply");
+                        }}>
                         Apply
                       </Button>
                     )}
                     {it.status === "waiting" && it.change.kind === "entry" && (
-                      <Button size="sm" className="min-h-10" onClick={() => update(e.id, i, { status: "skipped" })}>
+                      <Button size="sm" className="!min-h-10" onClick={(ev) => {
+                          stay(ev.currentTarget);
+                          update(e.id, i, { status: "skipped" });
+                        }}>
                         Skip
                       </Button>
                     )}
                     {it.status === "applied" && (
                       <>
                         <span className="text-ink-3">Done</span>
-                        <Button size="sm" className="min-h-10" onClick={() => void act(e.id, i, it.change, "undo")}>
+                        {canUndo(it.change) && (<Button size="sm" className="!min-h-10" onClick={(ev) => {
+                          stay(ev.currentTarget);
+                          void act(e.id, i, it.change, "undo");
+                        }}>
                           Undo
-                        </Button>
+                        </Button>)}
                       </>
                     )}
                     {it.status === "undone" && <span className="text-ink-3">Undone</span>}
@@ -150,7 +178,7 @@ export function LayoutChat({ isMock }: { isMock: boolean }) {
           void send(text);
         }}
       >
-        <Input aria-label="Message" value={text} maxLength={CHAT_LIMITS.messageChars} placeholder="Make the text larger" onChange={(e) => setText(e.target.value)} />
+        <Input autoFocus aria-label="Message" value={text} maxLength={CHAT_LIMITS.messageChars} placeholder="Make the text larger" onChange={(e) => setText(e.target.value)} />
         <Button type="submit" variant="primary" disabled={busy || text.trim().length < 2}>
           Send
         </Button>

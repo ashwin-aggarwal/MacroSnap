@@ -75,7 +75,7 @@ export default async function SettingsPage() {
         <div className="mb-5">
           <LayoutChat isMock={ps.vision.isMock} />
         </div>
-        <ViewSettings key={JSON.stringify(ctx.view)} initial={ctx.view} />
+        <ViewSettings initial={ctx.view} />
       </Section>
       <Section id="profile">
         <ProfileSettings timeZone={ctx.timeZone} displayName={profile.display_name} email={ctx.email} />
