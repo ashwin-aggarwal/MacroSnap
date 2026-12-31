@@ -80,6 +80,14 @@ export const AiDocumentSchema = z.object({
 });
 export type AiDocument = z.infer<typeof AiDocumentSchema>;
 
+/** One food found on the web. Nothing here is estimated. */
+export const AiLookupSchema = AiLabelSchema.pick({ brand: true, serving_size_text: true, nutrients: true }).extend({
+  found: z.boolean().describe("False when no page in the results prints nutrition numbers for this food"),
+  name: z.string().max(120).describe("Food name without the brand"),
+  source_url: z.string().max(600).nullable().describe("Address of the one page every number was copied from"),
+});
+export type AiLookup = z.infer<typeof AiLookupSchema>;
+
 export const AiCorrectionSchema = z.object({
   ingredients: z.array(AiIngredientSchema).max(25).describe("The full corrected ingredient list"),
   portion_multiplier: z.number().positive().max(10).describe("Whole-meal multiplier, 1 when unchanged, 0.5 for 'ate half'"),

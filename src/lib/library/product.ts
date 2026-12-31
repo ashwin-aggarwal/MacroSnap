@@ -50,7 +50,7 @@ const LABEL_KEYS: Record<string, NutrientKey> = {
 };
 
 /** Printed nutrient rows to canonical units. Anything unrecognised or unconvertible stays unknown. */
-export function labelRows(rows: { key: string; value: number; unit: string }[]): NutrientMap {
+export function labelRows(rows: { key: string; value: number; unit: string }[], source: "label" | "database" = "label"): NutrientMap {
   const out: NutrientMap = {};
   for (const r of rows) {
     const raw = r.key.trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -58,7 +58,7 @@ export function labelRows(rows: { key: string; value: number; unit: string }[]):
     if (!key || out[key] || !Number.isFinite(r.value) || r.value < 0) continue;
     const unit = key === "calories" && /^(cal|calories|kcal)?$/i.test(r.unit.trim()) ? "kcal" : r.unit;
     const value = toCanonicalUnit(key, r.value, unit);
-    if (value !== null) out[key] = { value: roundNutrient(value), source: "label" };
+    if (value !== null) out[key] = { value: roundNutrient(value), source };
   }
   return out;
 }

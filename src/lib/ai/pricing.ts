@@ -40,11 +40,14 @@ export function priceFor(provider: ProviderId, model: string): ModelPrice | null
   return PRICES[`${provider}:${model}`] ?? null;
 }
 
+/** Anthropic charges this for each web search, on top of tokens. */
+export const WEB_SEARCH_USD = 0.01;
+
 /** Estimated cost in USD, or null when the model has no known price or usage is unreported. */
-export function estimateCostUsd(provider: ProviderId, model: string, inputTokens: number | null, outputTokens: number | null): number | null {
+export function estimateCostUsd(provider: ProviderId, model: string, inputTokens: number | null, outputTokens: number | null, webSearches = 0): number | null {
   const p = priceFor(provider, model);
   if (!p || inputTokens === null || outputTokens === null) return null;
-  return (inputTokens * p.input + outputTokens * p.output) / 1_000_000;
+  return (inputTokens * p.input + outputTokens * p.output) / 1_000_000 + webSearches * WEB_SEARCH_USD;
 }
 
 export const DEFAULT_MODELS: Record<ProviderId, string> = {

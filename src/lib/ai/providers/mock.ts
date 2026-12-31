@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AiProvider, ProviderResponse, StructuredRequest, TextRequest } from "../types";
-import { AiMealEstimateSchema, AiCorrectionSchema, type AiDocument, type AiLabel } from "../schema";
+import { AiMealEstimateSchema, AiCorrectionSchema, type AiDocument, type AiLabel, type AiLookup } from "../schema";
 
 /**
  * Deterministic mock provider for development, demos and automated tests.
@@ -118,6 +118,7 @@ export class MockProvider implements AiProvider {
   model = "mock-vision-1";
   supportsImages = true;
   supportsPdf = true;
+  supportsWebSearch = true;
   supportsJsonSchema = true;
 
   async structured<T>(req: StructuredRequest<T>): Promise<ProviderResponse<T>> {
@@ -166,6 +167,8 @@ export class MockProvider implements AiProvider {
       } satisfies AiLabel;
     } else if (req.schemaName === "food_document") {
       data = MOCK_DOCUMENT;
+    } else if (req.schemaName === "food_lookup") {
+      data = /nowhere/i.test(req.text) ? { ...MOCK_LOOKUP, found: false, nutrients: [] } : MOCK_LOOKUP;
     } else {
       data = pickMeal(req.text);
     }
@@ -177,6 +180,7 @@ export class MockProvider implements AiProvider {
       provider: "mock",
       model: this.model,
       latencyMs: Date.now() - start,
+      sources: req.webSearches ? [MOCK_LOOKUP.source_url!] : undefined,
     };
   }
 
@@ -194,6 +198,15 @@ export class MockProvider implements AiProvider {
     return { ok: true, message: "Mock provider: deterministic sample results, no API calls." };
   }
 }
+
+const MOCK_LOOKUP: AiLookup = {
+  found: true,
+  name: "Chicken burrito",
+  brand: "Mock Grill",
+  serving_size_text: "1 burrito (400g)",
+  source_url: "https://example.com/mock-grill/nutrition",
+  nutrients: [{ key: "calories", value: 760, unit: "kcal" }, { key: "protein", value: 45, unit: "g" }, { key: "total fat", value: 26, unit: "g" }, { key: "carbohydrates", value: 86, unit: "g" }, { key: "sodium", value: 1400, unit: "mg" }],
+};
 
 const MOCK_DOCUMENT: AiDocument = {
   readable: true,

@@ -45,7 +45,7 @@ export async function usageReport(db: Db, userId: string, timeZone: string, toda
       d.costUsd += cost;
       month.requests += 1;
       month.costUsd += cost;
-      if (r.purpose === "vision" || r.purpose === "label" || r.purpose === "correction") {
+      if (r.purpose === "vision" || r.purpose === "label" || r.purpose === "correction" || r.purpose === "lookup") {
         month.vision += 1;
         month.visionCostUsd += cost;
       } else {

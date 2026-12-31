@@ -16,6 +16,8 @@ export interface PdfInput {
 export interface TokenUsage {
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Web searches made, which are charged per search on top of tokens. */
+  webSearches?: number;
 }
 
 export interface ProviderResponse<T> {
@@ -24,6 +26,8 @@ export interface ProviderResponse<T> {
   provider: ProviderId;
   model: string;
   latencyMs: number;
+  /** Addresses of the pages a web search returned. */
+  sources?: string[];
   raw?: unknown;
 }
 
@@ -42,6 +46,8 @@ export interface StructuredRequest<T> {
   timeoutMs?: number;
   /** Automatic retries after a failure. Each may be billed. Default is the SDK's own. */
   maxRetries?: number;
+  /** Let the model search the web, at most this many times. Only for providers with supportsWebSearch. */
+  webSearches?: number;
 }
 
 export interface TextRequest {
@@ -58,6 +64,7 @@ export interface AiProvider {
   supportsImages: boolean;
   /** Takes a PDF as it is, without it being turned into pictures first. */
   supportsPdf: boolean;
+  supportsWebSearch: boolean;
   supportsJsonSchema: boolean;
   /** Return structured JSON validated against the schema. */
   structured<T>(req: StructuredRequest<T>): Promise<ProviderResponse<T>>;

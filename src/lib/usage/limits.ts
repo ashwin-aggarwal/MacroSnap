@@ -67,7 +67,7 @@ export interface RecordInferenceInput {
 
 /** Store usage and estimated cost for the usage view. Uses the admin client (table is read-only for users). */
 export async function recordInference(admin: Db, input: RecordInferenceInput): Promise<string | null> {
-  const cost = input.status === "mock" ? 0 : estimateCostUsd(input.provider, input.model, input.usage?.inputTokens ?? null, input.usage?.outputTokens ?? null);
+  const cost = input.status === "mock" ? 0 : estimateCostUsd(input.provider, input.model, input.usage?.inputTokens ?? null, input.usage?.outputTokens ?? null, input.usage?.webSearches);
   const { data } = await admin
     .from("inference_records")
     .insert({

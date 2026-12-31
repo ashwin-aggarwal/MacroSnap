@@ -28,7 +28,7 @@ export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void;
   useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl]);
 
   const edit = (draft: FoodDraft, over: Partial<EditorStart> = {}) => setStep({ at: "edit", start: { id: null, draft, title: "New food", ...over } });
-  const review = (scan: Scan, url: string | null) => edit(draftFromScan(scan.draft!), { title: scan.draft!.dataSource === "label" ? "Check the label" : "Check the product", warnings: scan.draft!.warnings, photoUrl: url, isMock: scan.isMock });
+  const review = (scan: Scan, url: string | null) => edit(draftFromScan(scan.draft!), { title: scan.draft!.dataSource === "label" ? "Check the label" : scan.draft!.dataSource === "web" ? "Check the food" : "Check the product", warnings: scan.draft!.warnings, photoUrl: url, isMock: scan.isMock });
 
   const attempt = async (label: string, back: Step, work: () => Promise<void>) => {
     setError(null);
@@ -65,6 +65,13 @@ export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void;
       await settle(scan, null);
     });
 
+  const lookOnline = (query: string) =>
+    attempt("Searching the web…", { at: "search" }, async () => {
+      const scan = await api<Scan>("/api/saved-foods/lookup", { method: "POST", json: { query } });
+      if (!scan.existing && !scan.draft) throw new Error("No page with clear numbers was found. Try adding the restaurant or brand, or use a photo of the label or menu.");
+      await settle(scan, null);
+    });
+
   const readPhoto = (file: File) =>
     attempt("Reading the barcode…", { at: "barcode" }, async () => {
       const { readBarcode } = await import("./barcode");
@@ -76,7 +83,7 @@ export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void;
   if (step.at === "edit") return <FoodEditor start={step.start} onClose={onClose} onSaved={onSaved} />;
 
   return (
-    <Dialog open onClose={onClose} title={step.at === "barcode" ? "Barcode" : step.at === "search" ? "Common foods" : "Add a food"}>
+    <Dialog open onClose={onClose} title={step.at === "barcode" ? "Barcode" : step.at === "search" ? "Search for a food" : "Add a food"}>
       <div className="space-y-3">
         {error && (
           <p role="alert" className="font-sans text-sm text-danger">
@@ -101,7 +108,7 @@ export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void;
             <p className="annotation">Most accurate. Add a second photo of the front if the name isn’t on the label.</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <Button className="min-h-11" onClick={() => { setError(null); setStep({ at: "barcode" }); }}>Barcode</Button>
-              <Button className="min-h-11" onClick={() => { setError(null); setStep({ at: "search" }); }}>Common food (USDA)</Button>
+              <Button className="min-h-11" onClick={() => { setError(null); setStep({ at: "search" }); }}>Search for a food</Button>
               <Button className="min-h-11" onClick={() => edit(blankDraft({ kind: "recipe", dataSource: "recipe", servingLabel: "1 serving", ingredients: [emptyIngredient()] }), { title: "New recipe" })}>My own recipe</Button>
               <Button className="min-h-11" onClick={() => edit(blankDraft())}>Type it in</Button>
               {onDocument && <Button className="min-h-11 sm:col-span-2" data-testid="add-document" onClick={onDocument}>Menu, chart or PDF with many foods</Button>}
@@ -109,7 +116,7 @@ export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void;
           </>
         )}
         {step.at === "barcode" && <BarcodeStep onPhoto={readPhoto} onCode={lookUp} onBack={() => setStep({ at: "menu" })} />}
-        {step.at === "search" && <SearchStep onPick={(d) => edit(d, { title: "Check the food" })} onBack={() => setStep({ at: "menu" })} />}
+        {step.at === "search" && <SearchStep onPick={(d) => edit(d, { title: "Check the food" })} onOnline={lookOnline} onBack={() => setStep({ at: "menu" })} />}
         {step.at === "exists" && (
           <>
             <p className="font-serif">You already have <strong>{step.scan.existing!.name}</strong>.</p>
@@ -170,9 +177,10 @@ interface FoodResult {
   portions: { label: string; grams: number }[];
 }
 
-function SearchStep({ onPick, onBack }: { onPick: (d: FoodDraft) => void; onBack: () => void }) {
+function SearchStep({ onPick, onOnline, onBack }: { onPick: (d: FoodDraft) => void; onOnline: (query: string) => void; onBack: () => void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<FoodResult[] | null>(null);
+  const [searched, setSearched] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -181,7 +189,9 @@ function SearchStep({ onPick, onBack }: { onPick: (d: FoodDraft) => void; onBack
     setBusy(true);
     setError(null);
     try {
-      setResults((await api<{ results: FoodResult[] }>(`/api/foods/search?q=${encodeURIComponent(q.trim())}`)).results);
+      const query = q.trim();
+      setSearched(query);
+      setResults((await api<{ results: FoodResult[] }>(`/api/foods/search?q=${encodeURIComponent(query)}`)).results);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Search failed.");
     } finally {
@@ -199,14 +209,14 @@ function SearchStep({ onPick, onBack }: { onPick: (d: FoodDraft) => void; onBack
   return (
     <div className="space-y-3">
       <form onSubmit={search} className="flex gap-2">
-        <Input type="search" aria-label="Search common foods" placeholder="e.g. banana" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
+        <Input type="search" aria-label="Food to search for" placeholder="e.g. banana" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
         <Button type="submit" variant="primary" disabled={busy || q.trim().length < 2}>
           Search
         </Button>
       </form>
       {busy && <Spinner label="Searching" />}
       {error && <p role="alert" className="font-sans text-sm text-danger">{error}</p>}
-      {results?.length === 0 && <p className="annotation">Nothing found. A photo of the label works for anything packaged.</p>}
+      {results?.length === 0 && <p className="annotation">Not in the USDA list. A photo of the label works for anything packaged.</p>}
       {results && results.length > 0 && (
         <ul className="max-h-72 overflow-y-auto border border-line">
           {results.map((r) => (
@@ -217,6 +227,14 @@ function SearchStep({ onPick, onBack }: { onPick: (d: FoodDraft) => void; onBack
             </li>
           ))}
         </ul>
+      )}
+      {results && searched.length >= 3 && (
+        <div className="space-y-1 border-t border-line-soft pt-3">
+          <Button className="min-h-11 w-full" data-testid="look-online" onClick={() => onOnline(searched)}>
+            Look up “{searched}” online
+          </Button>
+          <p className="font-sans text-xs text-ink-3">For restaurant and brand-name foods. Sends only these words, costs about 1 to 3¢, and works 10 times a day. Once saved, the food is free to use again.</p>
+        </div>
       )}
       <Button onClick={onBack}>Back</Button>
     </div>

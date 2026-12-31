@@ -5,6 +5,7 @@ import { Annotation, Spinner, Tag } from "@/components/ui/primitives";
 import { api } from "@/lib/api-client";
 import { DATA_SOURCE_LABEL } from "@/lib/library/types";
 import type { SavedFood, SavedFoodVersion } from "@/lib/saved-foods/service";
+import { SourceLink } from "./source-link";
 import { mapMacroLine } from "./macros";
 
 /** Where a food's numbers came from, and what they were before each edit. */
@@ -25,7 +26,7 @@ export function FoodHistory({ food, showCalories, onClose }: { food: SavedFood; 
     <Dialog open onClose={onClose} title={food.name}>
       <div className="space-y-3 font-sans text-sm">
         <p>
-          Numbers from: {DATA_SOURCE_LABEL[food.dataSource]}. {food.verifiedAt ? `Checked by you on ${new Date(food.verifiedAt).toLocaleDateString()}.` : "Not checked yet."}
+          Numbers from: {DATA_SOURCE_LABEL[food.dataSource]}. {food.verifiedAt ? `Checked by you on ${new Date(food.verifiedAt).toLocaleDateString()}.` : "Not checked yet."} {food.dataSource === "web" && <SourceLink detail={food.sourceDetail} />}
         </p>
         <ol className="space-y-2">
           <li className="border-t border-line-soft pt-2">
