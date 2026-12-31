@@ -33,6 +33,8 @@ export interface StructuredRequest<T> {
   effort?: "low" | "medium" | "high";
   maxOutputTokens: number;
   timeoutMs?: number;
+  /** Automatic retries after a failure. Each may be billed. Default is the SDK's own. */
+  maxRetries?: number;
 }
 
 export interface TextRequest {

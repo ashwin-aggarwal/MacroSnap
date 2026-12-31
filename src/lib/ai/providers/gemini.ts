@@ -1,7 +1,15 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type GenerateContentResponse } from "@google/genai";
 import { z } from "zod";
-import { AiProviderError, type AiProvider, type ProviderResponse, type StructuredRequest, type TextRequest } from "../types";
+import { AiProviderError, type AiProvider, type ProviderResponse, type StructuredRequest, type TextRequest, type TokenUsage } from "../types";
 import { stripCodeFence } from "../schema";
+
+/** Thinking is billed as output but counted apart from the answer. */
+function usageOf(response: GenerateContentResponse): TokenUsage {
+  const u = response.usageMetadata;
+  return { inputTokens: u?.promptTokenCount ?? null, outputTokens: u?.candidatesTokenCount === undefined && u?.thoughtsTokenCount === undefined ? null : (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) };
+}
+
+const LEVEL = { low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM, high: ThinkingLevel.HIGH };
 
 /** Google Gemini multimodal adapter using responseJsonSchema. */
 export class GeminiProvider implements AiProvider {
@@ -37,22 +45,24 @@ export class GeminiProvider implements AiProvider {
           responseMimeType: "application/json",
           responseJsonSchema: jsonSchema,
           maxOutputTokens: req.maxOutputTokens,
+          // The frontier models think hard by default, which costs several times the answer itself.
+          ...(/^gemini-(4|helium)/.test(this.model) && { thinkingConfig: { thinkingLevel: LEVEL[req.effort ?? "low"] } }),
           abortSignal: AbortSignal.timeout(req.timeoutMs ?? 60_000),
         },
       });
+      const usage = usageOf(response);
       const raw = response.text ?? "";
       let parsedJson: unknown;
       try {
         parsedJson = JSON.parse(stripCodeFence(raw));
       } catch {
-        throw new AiProviderError("Gemini returned non-JSON output.", "invalid_response", true);
+        throw new AiProviderError("Gemini returned non-JSON output.", "invalid_response", true, usage);
       }
       const result = req.schema.safeParse(parsedJson);
-      if (!result.success) throw new AiProviderError(`Gemini output failed validation: ${result.error.issues[0]?.message}`, "invalid_response", true);
-      const usage = response.usageMetadata;
+      if (!result.success) throw new AiProviderError(`Gemini output failed validation: ${result.error.issues[0]?.message}`, "invalid_response", true, usage);
       return {
         data: result.data,
-        usage: { inputTokens: usage?.promptTokenCount ?? null, outputTokens: usage?.candidatesTokenCount ?? null },
+        usage,
         provider: "gemini",
         model: this.model,
         latencyMs: Date.now() - start,
@@ -70,10 +80,9 @@ export class GeminiProvider implements AiProvider {
         contents: req.text,
         config: { systemInstruction: req.system, maxOutputTokens: req.maxOutputTokens, abortSignal: AbortSignal.timeout(req.timeoutMs ?? 60_000) },
       });
-      const usage = response.usageMetadata;
       return {
         data: (response.text ?? "").trim(),
-        usage: { inputTokens: usage?.promptTokenCount ?? null, outputTokens: usage?.candidatesTokenCount ?? null },
+        usage: usageOf(response),
         provider: "gemini",
         model: this.model,
         latencyMs: Date.now() - start,

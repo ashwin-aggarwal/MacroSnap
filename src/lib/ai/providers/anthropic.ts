@@ -33,7 +33,7 @@ export class AnthropicProvider implements AiProvider {
           messages: [{ role: "user", content }],
           output_config: { format: zodOutputFormat(req.schema), effort: req.effort ?? "low" },
         },
-        { timeout: req.timeoutMs ?? 60_000 },
+        { timeout: req.timeoutMs ?? 60_000, maxRetries: req.maxRetries },
       );
       const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
       if (response.stop_reason === "refusal") throw new AiProviderError("The model declined this request.", "refused", false, usage);

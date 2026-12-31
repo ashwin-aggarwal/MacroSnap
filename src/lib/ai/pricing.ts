@@ -2,10 +2,10 @@ import type { ProviderId } from "./types";
 
 /**
  * List prices in USD per 1M tokens, read from the vendors' public pricing pages
- * on 2026-12-29 (see docs/research-notes.md for URLs). Costs computed from this
+ * on 2026-12-31 (see docs/research-notes.md for URLs). Costs computed from this
  * table are estimates; the vendor invoice is authoritative.
  */
-export const PRICING_VERSION = "2026-12-29";
+export const PRICING_VERSION = "2026-12-31";
 
 export interface ModelPrice {
   input: number;
@@ -18,14 +18,19 @@ const PRICES: Record<string, ModelPrice> = {
   "anthropic:claude-sonnet-5-6": { input: 2, output: 10 },
   "anthropic:claude-sonnet-5-5": { input: 2, output: 10 },
   "anthropic:claude-opus-5-6": { input: 4, output: 20 },
+  "anthropic:claude-fable-5-2": { input: 8, output: 40 },
+  "openai:gpt-6.3-astra": { input: 8, output: 40, note: "prompts up to 272K tokens" },
+  "openai:gpt-6.2-sol": { input: 2, output: 10 },
   "openai:gpt-6-luna": { input: 0.1, output: 0.5 },
   "openai:gpt-5.6-luna": { input: 0.2, output: 1.2 },
   "openai:gpt-5.4-nano": { input: 0.2, output: 1.25 },
   "openai:gpt-4.1-mini": { input: 0.4, output: 1.6 },
   "gemini:gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
   "gemini:gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
-  "gemini:gemini-3.6-flash": { input: 0.75, output: 3.75, note: "rises to 1.50 / 7.50 from 2027-01-01" },
-  "gemini:gemini-3.8-flash": { input: 0.75, output: 3.75, note: "rises to 1.50 / 7.50 from 2027-01-01" },
+  "gemini:gemini-3.6-flash": { input: 1.5, output: 7.5, note: "0.75 / 3.75 until 2026-12-31" },
+  "gemini:gemini-3.8-flash": { input: 1.5, output: 7.5, note: "0.75 / 3.75 until 2026-12-31" },
+  "gemini:gemini-helium": { input: 1.5, output: 7.5 },
+  "gemini:gemini-4-carbon": { input: 4, output: 20 },
   "custom:google/gemma-3-12b-it": { input: 0.05, output: 0.15, note: "OpenRouter list price" },
   "custom:qwen/qwen3-vl-8b-instruct": { input: 0.25, output: 0.75, note: "OpenRouter list price" },
 };

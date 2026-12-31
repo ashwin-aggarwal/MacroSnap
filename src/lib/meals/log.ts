@@ -361,13 +361,14 @@ export async function correctMeal(ctx: UserContext, mealId: string, correction: 
       (i): AiIngredient => ({ name: i.name, quantity: i.quantity, unit: i.unit, grams: i.grams, preparation: i.portionNote, confidence: 1, estimated_macros: knownMacros(i.nutrients) }),
     ),
   };
-  const res = await provider.structured({
-    system: CORRECTION_SYSTEM_PROMPT,
-    text: correctionUserText(JSON.stringify(current), correction),
-    schema: AiCorrectionSchema,
-    schemaName: "meal_correction",
-    maxOutputTokens: 1200,
-  });
+  const start = Date.now();
+  let res;
+  try {
+    res = await provider.structured({ system: CORRECTION_SYSTEM_PROMPT, text: correctionUserText(JSON.stringify(current), correction), schema: AiCorrectionSchema, schemaName: "meal_correction", maxOutputTokens: MAX_OUTPUT_TOKENS });
+  } catch (err) {
+    if (ctx.admin) await recordInference(ctx.admin, { userId: ctx.userId, purpose: "correction", provider: provider.id, model: provider.model, status: "error", errorCode: err instanceof AiProviderError ? err.code : "unknown", usage: err instanceof AiProviderError ? err.usage : null, latencyMs: Date.now() - start, mealId });
+    throw err;
+  }
   if (ctx.admin) await recordInference(ctx.admin, { userId: ctx.userId, purpose: "correction", provider: res.provider, model: res.model, status: provider.id === "mock" ? "mock" : "ok", usage: res.usage, latencyMs: res.latencyMs, mealId });
   const resolved = await resolveEstimate({ ...res.data, is_food: true, title: res.data.title ?? meal.title, meal_type: meal.mealType, assumptions: [], confidence: meal.estimation.confidence ?? 0.7, clarifying_question: null, nutrition_label: null }, makeMatcher(ctx), { foods: await listSavedFoods(ctx.db, ctx.userId), picks: [], note: correction });
   // Keep user-overridden nutrient values for ingredients whose name did not change.
