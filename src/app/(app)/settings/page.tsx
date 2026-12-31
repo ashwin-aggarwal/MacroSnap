@@ -4,6 +4,7 @@ import { AiSettings } from "@/components/settings/ai-settings";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { DataSettings } from "@/components/settings/data-settings";
 import { InstallApp } from "@/components/settings/install-app";
+import { LayoutChat } from "@/components/settings/layout-chat";
 import { LimitSettings } from "@/components/settings/limit-settings";
 import { LoggingSettings } from "@/components/settings/logging-settings";
 import { NutrientSettings } from "@/components/settings/nutrient-settings";
@@ -68,9 +69,12 @@ export default async function SettingsPage() {
         <AiKeySettings keys={keys} active={isKeyProvider(prefs.ai_provider) ? prefs.ai_provider : null} serverName={`${server.provider} ${server.model ?? ""}`.trim()} serverIsMock={server.isMock} monthlyLimit={Number(prefs.monthly_spend_limit_usd)} />
       </Section>
       <Section id="appearance">
-        <AppearanceSettings initial={prefs.theme as Theme} />
+        <AppearanceSettings key={prefs.theme} initial={prefs.theme as Theme} />
       </Section>
       <Section id="layout">
+        <div className="mb-5">
+          <LayoutChat isMock={ps.vision.isMock} />
+        </div>
         <ViewSettings key={JSON.stringify(ctx.view)} initial={ctx.view} />
       </Section>
       <Section id="profile">
@@ -78,6 +82,7 @@ export default async function SettingsPage() {
       </Section>
       <Section id="nutrients">
         <NutrientSettings
+          key={`${ctx.enabledNutrients.join()}:${prefs.show_calories}`}
           enabled={ctx.enabledNutrients}
           customTargets={ctx.customTargets}
           showCalories={prefs.show_calories}
