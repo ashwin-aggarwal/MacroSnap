@@ -201,17 +201,19 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
                 <section key={k} className="space-y-2">
                   <Heading level={3}>{MEAL_TYPE_LABEL[k]}</Heading>
                   {list.map((m) => (
-                    <MealCard key={m.id} meal={m} showCalories={showCalories} />
+                    <MealCard key={m.id} meal={m} showCalories={showCalories} showPhoto={ctx.view.photos === "on"} showIngredients={ctx.view.ingredients === "on"} />
                   ))}
                 </section>
               ))}
             </div>
+            {ctx.view.ledger === "on" && (
             <Sheet as="aside" className="h-fit space-y-3">
               <Caps>Day ledger · recorded intake (estimates)</Caps>
               <p className="font-sans text-sm tabular">{macroLine(dayTotals, showCalories)}</p>
               <NutrientTable totals={dayTotals} keys={ledgerKeys} referenceSystem={ctx.prefs.reference_system} customTargets={ctx.customTargets} compact />
               <Annotation>“?” means unknown. A percentage beside a value shows how much of the food had data.</Annotation>
             </Sheet>
+            )}
           </div>
         )
       ) : (
@@ -237,7 +239,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
                     </p>
                     <div className="grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
                       {list.map((m) => (
-                        <MealCard key={m.id} meal={m} showCalories={showCalories} />
+                        <MealCard key={m.id} meal={m} showCalories={showCalories} showPhoto={ctx.view.photos === "on"} showIngredients={ctx.view.ingredients === "on"} />
                       ))}
                     </div>
                   </>
