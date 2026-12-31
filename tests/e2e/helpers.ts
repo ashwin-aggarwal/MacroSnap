@@ -38,7 +38,7 @@ export async function resetUserData(userId: string): Promise<void> {
   await admin.from("meals").delete().eq("user_id", userId);
   await admin.from("saved_foods").delete().eq("user_id", userId);
   await admin.from("dashboard_layouts").delete().eq("user_id", userId);
-  await admin.from("user_preferences").update({ summary_mode: "deterministic", review_before_save: false }).eq("user_id", userId);
+  await admin.from("user_preferences").update({ summary_mode: "deterministic", review_before_save: false, view_settings: {}, ai_provider: null }).eq("user_id", userId);
   await admin.from("profiles").update({ onboarding_completed: true }).eq("id", userId);
 }
 
