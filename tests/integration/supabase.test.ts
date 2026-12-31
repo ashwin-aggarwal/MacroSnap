@@ -12,6 +12,7 @@ import { getSummary } from "@/lib/summaries/service";
 import { lookupUsda } from "@/lib/food-db/usda";
 import { lookupBarcode } from "@/lib/library/barcode";
 import { createSavedFood, deleteSavedFood, getSavedFood, listVersions, logSavedFood, setSavedFoodFlags, touchSavedFoods, updateSavedFood, type SavedFoodInput } from "@/lib/saved-foods/service";
+import { chooseKey, deleteKey, listKeys, ownProvider, saveKey, visionProviderFor } from "@/lib/ai/credentials";
 import { rateLimit } from "@/lib/http/ratelimit";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -92,6 +93,28 @@ describe.skipIf(!service)("local Supabase integration", () => {
     expect((await tester.from("meals").select("title").eq("id", id).single()).data?.title).toBe("itest rls");
     const forged = await other.from("meals").insert({ user_id: testerId, local_date: "2026-03-01", local_time: "12:00:00", title: "forged", source: "manual" });
     expect(forged.error).not.toBeNull();
+  });
+
+  it("keeps API keys encrypted, private and out of reach of signed-in clients", async () => {
+    const ctxOf = async (userId: string) => ({ userId, admin, prefs: (await admin.from("user_preferences").select("*").eq("user_id", userId).single()).data! });
+    await saveKey(await ctxOf(otherId), "openai", "sk-itest-secret-9876", "gpt-6-luna");
+    const row = (await admin.from("ai_credentials").select("*").eq("user_id", otherId).single()).data!;
+    expect(JSON.stringify(row)).not.toContain("itest-secret");
+    expect(await listKeys(await ctxOf(otherId))).toEqual([{ provider: "openai", hint: "9876", model: "gpt-6-luna" }]);
+    expect(await listKeys(await ctxOf(testerId))).toEqual([]);
+    for (const c of [tester, other]) {
+      expect((await c.from("ai_credentials").select("*")).error).not.toBeNull();
+      expect((await c.from("ai_credentials").update({ model: "x" }).eq("user_id", otherId)).error).not.toBeNull();
+    }
+    expect(await visionProviderFor(await ctxOf(otherId))).toMatchObject({ id: "openai", model: "gpt-6-luna" });
+    await chooseKey(await ctxOf(otherId), "openai", "gpt-6.3-astra");
+    expect(await ownProvider(await ctxOf(otherId))).toMatchObject({ model: "gpt-6.3-astra" });
+    // A key that cannot be opened is an error, not a switch to the server's key.
+    await admin.from("ai_credentials").update({ encrypted_key: "v1.a.b.c" }).eq("user_id", otherId);
+    await expect(visionProviderFor(await ctxOf(otherId))).rejects.toThrow("Paste it again");
+    await deleteKey(await ctxOf(otherId), "openai");
+    expect((await ctxOf(otherId)).prefs.ai_provider).toBeNull();
+    expect(await visionProviderFor(await ctxOf(otherId))).toMatchObject({ id: "mock" });
   });
 
   it("creates, scales, soft-deletes and restores a meal", async () => {

@@ -107,7 +107,7 @@ function mapError(err: unknown): AiProviderError {
   const msg = err instanceof Error ? err.message : String(err);
   if (/API key|PERMISSION_DENIED|401|403/i.test(msg)) return new AiProviderError("Gemini rejected the API key.", "auth");
   if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return new AiProviderError("Gemini rate limit or quota reached.", "rate_limited", true);
-  if (/404|not found/i.test(msg)) return new AiProviderError("Gemini model not found. Check AI_MODEL.", "not_configured");
+  if (/404|not found/i.test(msg)) return new AiProviderError("Gemini model not found. Choose another model.", "not_configured");
   if (/abort|timeout/i.test(msg)) return new AiProviderError("Gemini request timed out.", "timeout", true);
   if (/SAFETY|blocked/i.test(msg)) return new AiProviderError("The model declined this request.", "refused");
   return new AiProviderError(`Gemini error: ${msg}`, "provider_error", /5\d\d/.test(msg));

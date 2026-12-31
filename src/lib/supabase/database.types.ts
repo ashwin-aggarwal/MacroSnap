@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "barcode_products": {
+            "ai_credentials": {
+                  Row: {
+                    "created_at": string,"encrypted_key": string,"key_hint": string,"model": string,"provider": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"encrypted_key": string,"key_hint": string,"model": string,"provider": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"encrypted_key"?: string,"key_hint"?: string,"model"?: string,"provider"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_credentials_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"barcode_products": {
                   Row: {
                     "barcode": string,"fetched_at": string,"product": Json | null
                   }
@@ -493,14 +513,14 @@ isOneToOne: false
                   ]
                 },"user_preferences": {
                   Row: {
-                    "cloud_summaries_opt_in": boolean,"created_at": string,"custom_targets": NonNullable<Json>,"daily_request_limit": number,"enabled_nutrients": (string)[],"local_ai_model": string | null,"meal_type_boundaries": NonNullable<Json>,"monthly_spend_limit_usd": number,"reference_system": string,"review_before_save": boolean,"show_calories": boolean,"summary_mode": Database["public"]['Enums']["summary_mode"],"theme": string,"updated_at": string,"user_id": string
+                    "ai_provider": string | null,"cloud_summaries_opt_in": boolean,"created_at": string,"custom_targets": NonNullable<Json>,"daily_request_limit": number,"enabled_nutrients": (string)[],"local_ai_model": string | null,"meal_type_boundaries": NonNullable<Json>,"monthly_spend_limit_usd": number,"reference_system": string,"review_before_save": boolean,"show_calories": boolean,"summary_mode": Database["public"]['Enums']["summary_mode"],"theme": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id": string
+                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id"?: string
+                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

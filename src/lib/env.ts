@@ -9,6 +9,8 @@ const schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(10),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(10).optional(),
+  /** Encrypts API keys saved in Settings. Falls back to the service role key. */
+  AI_KEYS_SECRET: z.string().min(32).optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
   ALLOWED_EMAILS: z.string().optional(),
 

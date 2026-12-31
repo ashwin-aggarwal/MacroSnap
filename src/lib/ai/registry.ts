@@ -35,25 +35,25 @@ function isPrivateHost(url: string): boolean {
 }
 
 /**
- * Build a provider from server configuration. Custom and Ollama endpoints are
+ * Build a provider from server configuration, or with a person's own key (Anthropic, OpenAI and Gemini only). Custom and Ollama endpoints are
  * administrator-configured environment variables, never user input, which is
  * the SSRF boundary: the app only ever talks to the configured base URL.
  */
-export function buildProvider(provider: ProviderId, model: string | undefined): AiProvider {
+export function buildProvider(provider: ProviderId, model: string | undefined, ownKey?: string): AiProvider {
   const e = env();
   const m = model || DEFAULT_MODELS[provider];
   switch (provider) {
     case "mock":
       return new MockProvider();
     case "anthropic":
-      if (!e.ANTHROPIC_API_KEY) throw new AiProviderError("ANTHROPIC_API_KEY is not set.", "not_configured");
-      return new AnthropicProvider(m, e.ANTHROPIC_API_KEY);
+      if (!ownKey && !e.ANTHROPIC_API_KEY) throw new AiProviderError("ANTHROPIC_API_KEY is not set.", "not_configured");
+      return new AnthropicProvider(m, (ownKey ?? e.ANTHROPIC_API_KEY)!);
     case "openai":
-      if (!e.OPENAI_API_KEY) throw new AiProviderError("OPENAI_API_KEY is not set.", "not_configured");
-      return new OpenAICompatibleProvider({ id: "openai", model: m, apiKey: e.OPENAI_API_KEY, supportsJsonSchema: true, supportsImages: true, label: "OpenAI" });
+      if (!ownKey && !e.OPENAI_API_KEY) throw new AiProviderError("OPENAI_API_KEY is not set.", "not_configured");
+      return new OpenAICompatibleProvider({ id: "openai", model: m, apiKey: (ownKey ?? e.OPENAI_API_KEY)!, supportsJsonSchema: true, supportsImages: true, label: "OpenAI" });
     case "gemini":
-      if (!e.GEMINI_API_KEY) throw new AiProviderError("GEMINI_API_KEY is not set.", "not_configured");
-      return new GeminiProvider(m, e.GEMINI_API_KEY);
+      if (!ownKey && !e.GEMINI_API_KEY) throw new AiProviderError("GEMINI_API_KEY is not set.", "not_configured");
+      return new GeminiProvider(m, (ownKey ?? e.GEMINI_API_KEY)!);
     case "custom":
       if (!e.CUSTOM_AI_BASE_URL) throw new AiProviderError("CUSTOM_AI_BASE_URL is not set.", "not_configured");
       if (process.env.NODE_ENV === "production" && isPrivateHost(e.CUSTOM_AI_BASE_URL)) {
@@ -95,13 +95,16 @@ export function getSummaryProvider(): AiProvider | null {
   return buildProvider(e.SUMMARY_PROVIDER, e.SUMMARY_MODEL);
 }
 
+export function describeProvider(purpose: "vision" | "summary", p: AiProvider): ProviderConfigStatus {
+  return { purpose, provider: p.id, model: p.model, configured: true, problem: null, isMock: p.id === "mock" };
+}
+
 function describe(purpose: "vision" | "summary"): ProviderConfigStatus {
   const e = env();
   const provider = purpose === "vision" ? e.AI_PROVIDER : e.SUMMARY_PROVIDER;
   if (provider === "none") return { purpose, provider: "none", model: null, configured: false, problem: null, isMock: false };
   try {
-    const p = buildProvider(provider, purpose === "vision" ? e.AI_MODEL : e.SUMMARY_MODEL);
-    return { purpose, provider, model: p.model, configured: true, problem: null, isMock: provider === "mock" };
+    return describeProvider(purpose, buildProvider(provider, purpose === "vision" ? e.AI_MODEL : e.SUMMARY_MODEL));
   } catch (err) {
     return { purpose, provider, model: (purpose === "vision" ? e.AI_MODEL : e.SUMMARY_MODEL) ?? DEFAULT_MODELS[provider], configured: false, problem: err instanceof Error ? err.message : "Not configured", isMock: provider === "mock" };
   }

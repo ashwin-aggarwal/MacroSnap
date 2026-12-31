@@ -183,7 +183,7 @@ export function OnboardingFlow({ initial, cloudReady, cloudIsMock, vision }: { i
           <div className="sheet-2 p-3">
             <p className="font-medium">Photo and text estimates</p>
             {vision.isMock ? (
-              <p className="text-rust-ink">Demo mode. Estimates are made-up placeholders until the owner connects a real AI provider.</p>
+              <p className="text-rust-ink">Demo mode. Estimates are made-up placeholders until a real AI is connected: add your API key in Settings under Your AI.</p>
             ) : vision.configured ? (
               <p>
                 Connected to {vision.provider} ({vision.model}). Photos and notes you log are sent there to be estimated.

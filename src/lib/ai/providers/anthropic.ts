@@ -98,7 +98,7 @@ function mapError(err: unknown): AiProviderError {
   if (err instanceof AiProviderError) return err;
   if (err instanceof Anthropic.AuthenticationError) return new AiProviderError("Anthropic rejected the API key.", "auth");
   if (err instanceof Anthropic.RateLimitError) return new AiProviderError("Anthropic rate limit reached. Try again shortly.", "rate_limited", true);
-  if (err instanceof Anthropic.NotFoundError) return new AiProviderError("Anthropic model not found. Check AI_MODEL.", "not_configured");
+  if (err instanceof Anthropic.NotFoundError) return new AiProviderError("Anthropic model not found. Choose another model.", "not_configured");
   if (err instanceof Anthropic.APIConnectionTimeoutError) return new AiProviderError("Anthropic request timed out.", "timeout", true);
   if (err instanceof Anthropic.APIConnectionError) return new AiProviderError("Could not reach Anthropic.", "network", true);
   if (err instanceof Anthropic.APIError) return new AiProviderError(`Anthropic error (${err.status}): ${err.message}`, "provider_error", (err.status ?? 500) >= 500);
