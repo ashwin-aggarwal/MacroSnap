@@ -141,12 +141,12 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {section === "documents"
           ? found.documents.map((d) => (
-              <Sheet key={d.id} as="article" className="flex flex-col gap-2" aria-label={d.title}>
-                <h2 className="break-words font-hand text-xl font-semibold leading-tight">{d.title}</h2>
+              <Sheet key={d.id} as="article" className="flex min-w-0 flex-col gap-2" aria-label={d.title}>
+                <h2 className="font-hand [overflow-wrap:anywhere] text-xl font-semibold leading-tight">{d.title}</h2>
                 <p className="font-sans text-sm text-ink-2">
                   {d.foods.length} {d.foods.length === 1 ? "food" : "foods"} <span className="text-ink-3">from {d.kind === "pdf" ? "a PDF" : d.kind === "photos" ? "photos" : "pasted text"}</span>
                 </p>
-                {d.notes && <p className="whitespace-pre-line break-words font-serif text-sm text-ink-3">{d.notes}</p>}
+                {d.notes && <p className="whitespace-pre-line [overflow-wrap:anywhere] font-serif text-sm text-ink-3">{d.notes}</p>}
                 <div className="mt-auto flex flex-wrap gap-1 border-t border-line-soft pt-3">
                   <Button variant="primary" className="min-h-11" onClick={() => setOpened(d)}>See the foods</Button>
                   <Button variant="danger" className="min-h-11" onClick={() => setDeleting({ what: "document", id: d.id, name: d.title })}>Delete</Button>
@@ -162,7 +162,12 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
       {adding === "document" && (
         <AddDocument
           onClose={close}
-          onAdded={(doc) => {
+          onAdded={(doc, closed) => {
+            if (closed) {
+              // They moved on, so don't open it over what they are doing now.
+              toast(`${doc.title} is ready under Documents.`, { tone: "success" });
+              return router.refresh();
+            }
             close();
             setSection("documents");
             setQuery("");
@@ -171,7 +176,7 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
           }}
         />
       )}
-      {openDoc && !editing && <DocumentView key={openDoc.id} doc={openDoc} foods={foods} showCalories={showCalories} onEdit={(row) => setEditing({ id: null, draft: draftFromDocument(openDoc, row), title: "Check the food", warnings: openDoc.foods[row].warnings })} onClose={() => setOpened(null)} />}
+      {openDoc && <DocumentView key={openDoc.id} doc={openDoc} foods={foods} showCalories={showCalories} onEdit={(row) => setEditing({ id: null, draft: draftFromDocument(openDoc, row), title: "Check the food", warnings: openDoc.foods[row].warnings })} onClose={() => setOpened(null)} />}
       {editing && <FoodEditor start={editing} onClose={close} onSaved={done} />}
       {history && <FoodHistory key={history.version} food={history} showCalories={showCalories} onClose={() => setHistoryId(null)} />}
 

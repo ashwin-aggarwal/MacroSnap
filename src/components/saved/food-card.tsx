@@ -39,10 +39,10 @@ export function FoodCard({ food, showCalories, onEdit, onDelete, onHistory }: { 
   const flag = (json: { isFavorite?: boolean; isStaple?: boolean }) => attempt(async () => void (await api(`/api/saved-foods/${food.id}`, { method: "PATCH", json })));
 
   return (
-    <Sheet as="article" className="flex flex-col gap-2" aria-label={food.name}>
+    <Sheet as="article" className="flex min-w-0 flex-col gap-2" aria-label={food.name}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="break-words font-hand text-xl font-semibold leading-tight">{food.name}</h2>
+          <h2 className="font-hand [overflow-wrap:anywhere] text-xl font-semibold leading-tight">{food.name}</h2>
           {food.brand && <p className="font-sans text-xs text-ink-3">{food.brand}</p>}
         </div>
         <button type="button" className="btn btn-ghost min-h-11 min-w-11 shrink-0 !text-xl" aria-pressed={food.isFavorite} aria-label={`Favorite ${food.name}`} disabled={busy} onClick={() => flag({ isFavorite: !food.isFavorite })}>
@@ -58,7 +58,7 @@ export function FoodCard({ food, showCalories, onEdit, onDelete, onHistory }: { 
           {DATA_SOURCE_LABEL[food.dataSource]} · used {food.useCount} {food.useCount === 1 ? "time" : "times"}
         </span>
       </div>
-      {food.notes && <p className="font-serif text-sm text-ink-3">{food.notes}</p>}
+      {food.notes && <p className="font-serif text-sm text-ink-3 [overflow-wrap:anywhere]">{food.notes}</p>}
 
       <div className="mt-auto grid grid-cols-[5rem_1fr_auto] items-center gap-2 border-t border-line-soft pt-3">
         <Input type="number" inputMode="decimal" min="0" step="any" aria-label={`Amount of ${food.name}`} value={amount} onChange={(e) => setAmount(e.target.value)} />

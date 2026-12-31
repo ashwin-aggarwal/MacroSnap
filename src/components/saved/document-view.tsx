@@ -103,7 +103,7 @@ export function DocumentView({ doc, foods, showCalories, onEdit, onClose }: { do
                 <label className="flex min-h-11 min-w-0 flex-1 items-start gap-3">
                   <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-forest" checked={saved.has(row) || picked.has(row)} disabled={saved.has(row) || busy} onChange={() => toggle(row)} />
                   <span className="min-w-0">
-                    <span className="block break-words font-sans text-sm font-medium">{food.name}</span>
+                    <span className="block font-sans [overflow-wrap:anywhere] text-sm font-medium">{food.name}</span>
                     <span className="block font-sans text-sm text-ink-2 tabular">
                       {mapMacroLine(food.nutrients, showCalories)} <span className="text-ink-3">per {food.servingLabel}</span>
                     </span>
@@ -121,7 +121,7 @@ export function DocumentView({ doc, foods, showCalories, onEdit, onClose }: { do
                 <p key={w} className="pl-8 font-sans text-sm text-rust-ink">{w}</p>
               ))}
               <details className="pl-8">
-                <summary className="min-h-8 cursor-pointer py-1 font-sans text-xs text-ink-3">All numbers ({Object.keys(food.nutrients).length})</summary>
+                <summary className="min-h-11 cursor-pointer py-3 font-sans text-xs text-ink-3">All numbers ({Object.keys(food.nutrients).length})</summary>
                 <dl className="grid grid-cols-2 gap-x-4 py-1 font-sans text-sm sm:grid-cols-3">
                   {NUTRIENT_KEYS.filter((k) => food.nutrients[k] && (showCalories || k !== "calories")).map((k) => (
                     <div key={k} className="flex justify-between gap-2 border-b border-line-soft">
@@ -158,7 +158,7 @@ export function DocumentView({ doc, foods, showCalories, onEdit, onClose }: { do
         {doc.body && (
           <details>
             <summary className="min-h-11 cursor-pointer py-3 font-sans text-sm text-ink-2">The text you pasted</summary>
-            <p className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm">{doc.body}</p>
+            <p className="max-h-60 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] font-sans text-sm">{doc.body}</p>
           </details>
         )}
       </div>

@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     if (files.some((f) => f.size > MAX_UPLOAD_BYTES)) throw new HttpError(413, "That file is too large.", "too_large");
     const buffers = await Promise.all(files.map(async (f) => Buffer.from(await f.arrayBuffer())));
     const pdfs = buffers.filter((b) => b.subarray(0, 1024).includes("%PDF-"));
+    if (!pdfs.length && files.some((f) => /\.pdf$/i.test(f.name))) throw new HttpError(400, "That file is not a readable PDF.", "bad_pdf");
     let input: DocumentInput;
     if (pdfs.length) {
       if (buffers.length > 1) throw new HttpError(400, "Add one PDF at a time.", "one_pdf");

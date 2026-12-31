@@ -732,7 +732,7 @@ html:has([data-text="large"]) {
 }
 .month-kcal {
   font-size: 0.72rem;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .month-bars {
   display: flex;
@@ -808,4 +808,9 @@ html:has([data-text="large"]) {
     background: transparent;
     color: var(--ink-3);
   }
+}
+
+/* A closed popover must stay hidden, so it is only laid out while open. */
+.toasts:popover-open {
+  display: flex;
 }

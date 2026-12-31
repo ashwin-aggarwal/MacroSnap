@@ -29,20 +29,33 @@ test("a PDF becomes a list of foods to pick from", async ({ page }, info) => {
   await dialog.getByRole("checkbox", { name: /Turkey club/ }).check();
   await dialog.getByRole("checkbox", { name: /Tomato soup/ }).check();
   await page.screenshot({ path: `${shots}${info.project.name}-document.png` });
+  // Looking at one food closely does not lose the ticks.
+  await dialog.getByRole("button", { name: /Edit Turkey club/ }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("document-save")).toHaveText("Save 2 foods");
   await page.getByTestId("document-save").click();
   await expect(dialog.getByText("saved", { exact: true })).toHaveCount(2);
 
   // A line with odd numbers can be corrected first, and the document stays open.
   await dialog.getByRole("button", { name: /Edit Blueberry muffin/ }).click();
-  await dialog.getByLabel(/^Calories/).fill("390");
+  const editor = page.getByRole("dialog", { name: "Check the food" });
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /Edit Blueberry muffin/ })).toBeFocused();
+  await dialog.getByRole("button", { name: /Edit Blueberry muffin/ }).click();
+  await editor.getByLabel(/^Calories/).fill("390");
   await page.getByTestId("saved-editor-save").click();
+  // The message is above the open document, not behind it.
+  const note = page.getByRole("status").filter({ hasText: "Blueberry muffin is in your foods" });
+  await expect(note).toBeVisible();
+  expect(await page.locator(".toasts").evaluate((el) => el.matches(":popover-open"))).toBe(true);
   await expect(dialog.getByText("saved", { exact: true })).toHaveCount(3);
   await dialog.getByText("Name and notes", { exact: true }).click();
-  await dialog.getByLabel("Notes").fill("Only on weekdays");
+  await dialog.getByLabel("Notes").fill(`Only on weekdays ${"x".repeat(100)}`);
   await dialog.getByRole("button", { name: "Save name and notes" }).click();
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("article", { name: "Lunch menu" })).toContainText("Only on weekdays");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
   await page.getByTestId("section-foods").click();
   await expect(page.getByRole("article", { name: "Blueberry muffin" })).toContainText("390 kcal");

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { downscaleImage, isImageFile } from "@/components/log/images";
 import { Dialog } from "@/components/ui/dialog";
 import { Button, Input, Label, Spinner, Textarea } from "@/components/ui/primitives";
@@ -9,8 +9,13 @@ import { MAX_TEXT, type NutritionDocument } from "@/lib/documents/types";
 const MAX_PDF_MB = 4;
 
 /** Hand over a menu, chart or PDF once; its foods come back as a list to pick from. */
-export function AddDocument({ onClose, onAdded }: { onClose: () => void; onAdded: (doc: NutritionDocument) => void }) {
+export function AddDocument({ onClose, onAdded }: { onClose: () => void; onAdded: (doc: NutritionDocument, closed: boolean) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => void (closed.current = true);
+  }, []);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,7 +34,7 @@ export function AddDocument({ onClose, onAdded }: { onClose: () => void; onAdded
       form.set("title", title);
       if (files.length === 0) form.set("text", text);
       for (const f of pdf ? [pdf] : await Promise.all(files.map((f) => downscaleImage(f)))) form.append("files", f);
-      onAdded((await api<{ document: NutritionDocument }>("/api/documents", { method: "POST", body: form })).document);
+      onAdded((await api<{ document: NutritionDocument }>("/api/documents", { method: "POST", body: form })).document, closed.current);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That document could not be read.");
       setBusy(false);
@@ -37,12 +42,12 @@ export function AddDocument({ onClose, onAdded }: { onClose: () => void; onAdded
   }
 
   return (
-    <Dialog open onClose={onClose} title="Add a document">
+    <Dialog open onClose={onClose} title="Add a document" holdsWork>
       {error && <p role="alert" className="mb-3 font-sans text-sm text-danger">{error}</p>}
       {busy ? (
         <div className="space-y-2 py-6">
           <Spinner label="Copying out the foods…" />
-          <p className="annotation">A long list can take a minute or two. Keep this open.</p>
+          <p className="annotation">A long list can take a minute or two. You can close this; it will be under Documents when it is done.</p>
         </div>
       ) : (
         <form

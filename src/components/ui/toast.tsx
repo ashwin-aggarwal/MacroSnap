@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export interface ToastAction {
   label: string;
@@ -31,11 +31,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     },
     [dismiss],
   );
+  // Shown again for each message, so it sits above a dialog that opened in the meantime.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el?.showPopover) return;
+    if (el.matches(":popover-open")) el.hidePopover();
+    if (toasts.length) el.showPopover();
+  }, [toasts]);
   const value = useMemo(() => ({ toast }), [toast]);
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-50 flex flex-col items-center gap-2 px-4 sm:bottom-6">
+      <div ref={box} popover="manual" aria-live="polite" className="toasts pointer-events-none fixed inset-x-0 top-auto m-0 w-full max-w-none border-0 bg-transparent p-0 text-ink bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-50 flex-col items-center gap-2 px-4 sm:bottom-6">
         {toasts.map((t) => (
           <div key={t.id} role="status" className={`pointer-events-auto sheet flex max-w-md items-center gap-3 px-3 py-2 font-sans text-sm ${t.tone === "error" ? "border-danger text-danger" : t.tone === "success" ? "border-forest" : ""}`}>
             <span>{t.message}</span>
