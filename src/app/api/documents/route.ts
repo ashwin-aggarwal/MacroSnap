@@ -14,7 +14,7 @@ export const maxDuration = 300;
 export async function POST(req: NextRequest) {
   try {
     const ctx = await requireApiUser();
-    const rl = await rateLimit(ctx.admin, `document:${ctx.userId}`, 5, 60);
+    const rl = await rateLimit(ctx.admin, `document:${ctx.userId}`, 10, 60);
     if (!rl.ok) throw new HttpError(429, "Too many documents at once. Try again in a minute.", "rate_limited");
     const form = await req.formData();
     const files = form.getAll("files").filter((f): f is File => typeof f !== "string");
