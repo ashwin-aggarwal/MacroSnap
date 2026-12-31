@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import { DeleteMeal } from "@/components/journal/delete-meal";
 import { Tag } from "@/components/ui/primitives";
 import { MEAL_TYPE_LABEL, fmtNutrient, fmtTime12 } from "@/lib/format";
 import type { MealListItem } from "@/lib/meals/types";
@@ -76,6 +77,7 @@ export function DayTimeline({ meals, showCalories, showPhotos, showIngredients, 
                   {m.status === "failed" && <Tag tone="bad">failed</Tag>}
                   {m.status === "saved" && m.reviewStatus === "unreviewed" && <Tag tone="warn">unreviewed</Tag>}
                   {m.isDemo && <Tag tone="info">demo</Tag>}
+                  <DeleteMeal id={m.id} title={m.title} />
                 </div>
               </div>
             </li>
