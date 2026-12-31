@@ -11,7 +11,7 @@ const onOff = [
  * code, markup or styles. The first choice is the default.
  */
 export const VIEW_OPTIONS = {
-  opensOn: { label: "Journal opens on", choices: [["day", "Day"], ["week", "Week"]] },
+  opensOn: { label: "Journal opens on", choices: [["day", "Day"], ["week", "Week"], ["month", "Month"]] },
   pageOrder: { label: "First page", choices: [["day_first", "The day"], ["week_first", "The week"]] },
   weekChart: { label: "Week chart", choices: onOff },
   circles: { label: "Week chart shows", choices: [["calories", "Calories"], ["protein", "Protein"], ["carbs", "Carbs"], ["fat", "Fat"]] },
