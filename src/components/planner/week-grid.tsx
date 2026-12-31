@@ -15,9 +15,9 @@ const LEFT = 50;
 const hourLabel = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? "am" : "pm"}`;
 
 /** Seven days side by side with time running down. A circle's area follows the chosen amount. */
-export function WeekGrid({ days, meals, selected, today, showCalories, base }: { days: string[]; meals: PlannerMeal[]; selected?: string; today: string; showCalories: boolean; base: string }) {
+export function WeekGrid({ days, meals, selected, today, showCalories, base, initialMetric }: { initialMetric?: PlannerMetric; days: string[]; meals: PlannerMeal[]; selected?: string; today: string; showCalories: boolean; base: string }) {
   const metrics = PLANNER_METRICS.filter((m) => showCalories || m !== "calories");
-  const [metric, setMetric] = useState<PlannerMetric>(metrics[0]);
+  const [metric, setMetric] = useState<PlannerMetric>(initialMetric && metrics.includes(initialMetric) ? initialMetric : metrics[0]);
   const { from, to } = hourSpan(meals.map((m) => m.hour));
   const y = (h: number) => TOP + 14 + (h - from) * PER_HOUR;
   const max = Math.max(0, ...meals.map((m) => m.values[metric] ?? 0));

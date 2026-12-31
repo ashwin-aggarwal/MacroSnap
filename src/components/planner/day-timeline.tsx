@@ -8,7 +8,7 @@ import { gapHeight, hourOf, sumKnown } from "@/lib/planner";
 import { AddPhoto } from "./add-photo";
 
 /** The day down the page: when each meal was eaten, its photo, its macros and the running total. */
-export function DayTimeline({ meals, showCalories, now, nowNote }: { meals: MealListItem[]; showCalories: boolean; now?: string; nowNote?: string }) {
+export function DayTimeline({ meals, showCalories, showPhotos, showIngredients, showRunningTotal, now, nowNote }: { meals: MealListItem[]; showCalories: boolean; showPhotos: boolean; showIngredients: boolean; showRunningTotal: boolean; now?: string; nowNote?: string }) {
   const nowAfter = now ? meals.filter((m) => hourOf(m.localTime) <= hourOf(now)).length : -1;
   const marker = now && (
     <li className="tl-now">
@@ -33,7 +33,7 @@ export function DayTimeline({ meals, showCalories, now, nowNote }: { meals: Meal
             <li className="tl-entry" data-testid="meal-card">
               <span className="tl-time">{fmtTime12(m.localTime)}</span>
               <div className="tl-body">
-                {m.photo?.url ? (
+                {!showPhotos ? null : m.photo?.url ? (
                   <div className="photo-print taped tl-photo">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={m.photo.url} alt="" width={136} height={136} className="aspect-square w-full object-cover" loading="lazy" />
@@ -46,7 +46,7 @@ export function DayTimeline({ meals, showCalories, now, nowNote }: { meals: Meal
                     {m.title}
                   </Link>
                 </h3>
-                {m.ingredientNames.length > 0 && m.source !== "saved_food" && (
+                {showIngredients && m.ingredientNames.length > 0 && m.source !== "saved_food" && (
                   <p className="text-sm text-ink-3">
                     {m.ingredientNames.slice(0, 6).join(", ")}
                     {m.ingredientNames.length > 6 ? ` and ${m.ingredientNames.length - 6} more` : ""}
@@ -65,7 +65,7 @@ export function DayTimeline({ meals, showCalories, now, nowNote }: { meals: Meal
                   </>
                 )}
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  {showCalories && m.status === "saved" && run.total !== null && (
+                  {showRunningTotal && showCalories && m.status === "saved" && run.total !== null && (
                     <span className="hl whitespace-nowrap text-sm tabular">
                       day so far: {Math.round(run.total).toLocaleString("en-US")}
                       {run.partial ? " + ?" : ""}

@@ -513,14 +513,14 @@ isOneToOne: false
                   ]
                 },"user_preferences": {
                   Row: {
-                    "ai_provider": string | null,"cloud_summaries_opt_in": boolean,"created_at": string,"custom_targets": NonNullable<Json>,"daily_request_limit": number,"enabled_nutrients": (string)[],"local_ai_model": string | null,"meal_type_boundaries": NonNullable<Json>,"monthly_spend_limit_usd": number,"reference_system": string,"review_before_save": boolean,"show_calories": boolean,"summary_mode": Database["public"]['Enums']["summary_mode"],"theme": string,"updated_at": string,"user_id": string
+                    "ai_provider": string | null,"cloud_summaries_opt_in": boolean,"created_at": string,"custom_targets": NonNullable<Json>,"daily_request_limit": number,"enabled_nutrients": (string)[],"local_ai_model": string | null,"meal_type_boundaries": NonNullable<Json>,"monthly_spend_limit_usd": number,"reference_system": string,"review_before_save": boolean,"show_calories": boolean,"summary_mode": Database["public"]['Enums']["summary_mode"],"theme": string,"updated_at": string,"user_id": string,"view_settings": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id": string
+                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id": string,"view_settings"?: NonNullable<Json>
                   }
                   Update: {
-                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id"?: string
+                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id"?: string,"view_settings"?: NonNullable<Json>
                   }
                   Relationships: [
                     {

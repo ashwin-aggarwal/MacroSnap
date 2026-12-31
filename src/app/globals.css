@@ -589,3 +589,59 @@ input[type="radio"] {
   border: 1.6px solid var(--ink);
   border-radius: 3px 6px 4px 7px;
 }
+
+/* ---- Layout choices (Settings, Journal layout) ---- */
+[data-highlighter="pink"] {
+  --hl: #f9c3d3;
+  --highlight: rgba(246, 160, 188, 0.6);
+}
+[data-highlighter="blue"] {
+  --hl: #b9dcf3;
+  --highlight: rgba(140, 198, 236, 0.6);
+}
+[data-highlighter="green"] {
+  --hl: #cbe6a6;
+  --highlight: rgba(172, 216, 116, 0.6);
+}
+.dark [data-highlighter="pink"] {
+  --hl: #633b49;
+  --highlight: rgba(140, 74, 98, 0.55);
+}
+.dark [data-highlighter="blue"] {
+  --hl: #2f4d61;
+  --highlight: rgba(62, 104, 134, 0.55);
+}
+.dark [data-highlighter="green"] {
+  --hl: #42552d;
+  --highlight: rgba(88, 116, 56, 0.55);
+}
+[data-paper="lines"] .notebook-page {
+  background: var(--paper) linear-gradient(transparent 27px, var(--line-soft) 27px) 0 0 / 100% 28px;
+}
+[data-paper="grid"] .notebook-page {
+  background:
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--paper);
+}
+[data-paper="plain"] .notebook-page {
+  background: var(--paper);
+}
+html:has([data-text="large"]) {
+  font-size: 112.5%;
+}
+[data-spacing="compact"] .sheet {
+  padding: 0.75rem;
+}
+[data-spacing="compact"] .tl-gap {
+  height: 1.4rem !important;
+}
+[data-spacing="compact"] .tl-body {
+  min-height: 0;
+}
+[data-spacing="compact"] .tl-photo {
+  width: 5.5rem;
+}
+[data-spacing="compact"] .spread {
+  row-gap: 1.25rem;
+}

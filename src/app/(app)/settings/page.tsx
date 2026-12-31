@@ -9,6 +9,7 @@ import { LoggingSettings } from "@/components/settings/logging-settings";
 import { NutrientSettings } from "@/components/settings/nutrient-settings";
 import { ProfileSettings } from "@/components/settings/profile-settings";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
+import { ViewSettings } from "@/components/settings/view-settings";
 import type { Theme } from "@/components/settings/theme";
 import { Heading, Sheet } from "@/components/ui/primitives";
 import { isKeyProvider } from "@/lib/ai/catalog";
@@ -21,6 +22,7 @@ export const metadata = { title: "Settings" };
 const SECTIONS = [
   ["your-ai", "Your AI"],
   ["appearance", "Appearance"],
+  ["layout", "Journal layout"],
   ["profile", "Profile"],
   ["nutrients", "Nutrients and targets"],
   ["logging", "Logging"],
@@ -67,6 +69,9 @@ export default async function SettingsPage() {
       </Section>
       <Section id="appearance">
         <AppearanceSettings initial={prefs.theme as Theme} />
+      </Section>
+      <Section id="layout">
+        <ViewSettings key={JSON.stringify(ctx.view)} initial={ctx.view} />
       </Section>
       <Section id="profile">
         <ProfileSettings timeZone={ctx.timeZone} displayName={profile.display_name} email={ctx.email} />

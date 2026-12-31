@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse } from "@/lib/http/errors";
 import { NutrientKeySchema } from "@/lib/http/schemas";
 import { requireApiUser } from "@/lib/user/context";
+import { parseView, ViewPatchSchema } from "@/lib/view/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ const Patch = z.object({
   daily_request_limit: z.number().int().min(0).max(1000).optional(),
   monthly_spend_limit_usd: z.number().min(0).max(1000).optional(),
   meal_type_boundaries: z.partialRecord(z.enum(["breakfast", "lunch", "dinner", "snack"]), z.string().regex(/^\d{2}:\d{2}$/)).optional(),
+  view_settings: ViewPatchSchema.optional(),
 });
 
 export async function GET() {
@@ -33,8 +35,10 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   try {
     const ctx = await requireApiUser();
-    const body = Patch.parse(await req.json());
-    const { data, error } = await ctx.db.from("user_preferences").update(body).eq("user_id", ctx.userId).select("*").single();
+    const { view_settings, ...body } = Patch.parse(await req.json());
+    // Only the options that were sent change; the rest stay as they are.
+    const view = view_settings && { view_settings: { ...parseView(ctx.prefs.view_settings), ...view_settings } };
+    const { data, error } = await ctx.db.from("user_preferences").update({ ...body, ...view }).eq("user_id", ctx.userId).select("*").single();
     if (error) throw new Error(error.message);
     return NextResponse.json({ preferences: data });
   } catch (err) {

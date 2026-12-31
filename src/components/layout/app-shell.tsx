@@ -1,14 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type { ViewSettings } from "@/lib/view/settings";
 import { NavLinks, MobileNav } from "./nav";
 
 /**
  * App chrome: a spiral sketchbook page on a desk, navigation above it on desktop and a
  * thumb-reachable tab bar with a prominent "Log" action on mobile.
  */
-export function AppShell({ children, email }: { children: ReactNode; email: string | null }) {
+export function AppShell({ children, email, view }: { children: ReactNode; email: string | null; view: ViewSettings }) {
   return (
-    <div className="desk flex min-h-dvh flex-col">
+    <div className="desk flex min-h-dvh flex-col" data-paper={view.paper} data-highlighter={view.highlighter} data-spacing={view.spacing} data-text={view.textSize}>
       <header className="safe-top">
         <div className="mx-auto flex max-w-[78rem] items-center justify-between gap-4 px-4 py-2 sm:px-6">
           <Link href="/" className="flex items-baseline gap-2">

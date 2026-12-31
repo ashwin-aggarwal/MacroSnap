@@ -62,7 +62,9 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
 
   const rawDate = first(sp.date);
   const date = isoDateSchemaValid(rawDate) ? rawDate : ctx.today;
-  const view = first(sp.view) === "week" ? "week" : "day";
+  // A link to a date, a search or a chosen view wins over where the journal usually opens.
+  const plain = !rawDate && !first(sp.view) && !first(sp.q) && !first(sp.type);
+  const view = first(sp.view) === "week" || (plain && ctx.view.opensOn === "week") ? "week" : "day";
   const type = TYPES.find((t) => t === first(sp.type));
   const q = first(sp.q).trim().slice(0, 80);
   const start = view === "week" ? weekStartOf(date) : date;
@@ -158,7 +160,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
           meals={week}
           base="/journal?date="
           below={
-            meals.length > 0 && (
+            meals.length > 0 && ctx.view.ledger === "on" && (
               <Sheet as="aside" className="space-y-3">
                 <Caps>Day ledger · recorded intake (estimates)</Caps>
                 <NutrientTable totals={dayTotals} keys={ledgerKeys} referenceSystem={ctx.prefs.reference_system} customTargets={ctx.customTargets} compact />
