@@ -18,7 +18,7 @@ describe("saved API keys", () => {
   it("refuses damaged or shortened data", () => {
     const [v, iv, tag, body] = sealKey(SECRET, "a", "secret").split(".");
     expect(openKey(SECRET, "a", [v, iv, tag.slice(0, 8), body].join("."))).toBeNull();
-    expect(openKey(SECRET, "a", [v, iv, tag, `A${body.slice(1)}x`].join("."))).toBeNull();
+    expect(openKey(SECRET, "a", [v, iv, tag, `${body[0] === "A" ? "B" : "A"}${body.slice(1)}`].join("."))).toBeNull();
     expect(openKey(SECRET, "a", "nonsense")).toBeNull();
   });
 });
