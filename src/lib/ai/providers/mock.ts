@@ -141,6 +141,8 @@ export class MockProvider implements AiProvider {
       if (two) next = next.map((i) => (/egg/.test(i.name.toLowerCase()) ? { ...i, quantity: 2, grams: 100 } : i));
       if (/more chicken/.test(correction)) next = next.map((i) => (/chicken/.test(i.name.toLowerCase()) ? { ...i, grams: (i.grams ?? 100) * 1.5 } : i));
       data = { ingredients: next, portion_multiplier: multiplier, title: null, summary_of_change: `Applied: ${correction.slice(0, 80)}` } satisfies z.infer<typeof AiCorrectionSchema>;
+    } else if (req.schemaName === "journal_plan") {
+      data = mockPlan(req.text);
     } else if (req.schemaName === "food_label") {
       data = {
         readable: true,
@@ -188,6 +190,27 @@ export class MockProvider implements AiProvider {
   async healthCheck() {
     return { ok: true, message: "Mock provider: deterministic sample results, no API calls." };
   }
+}
+
+/** Understands a few sample phrases, so the layout chat can be tried and tested without a key. */
+function mockPlan(text: string) {
+  const said = (text.match(/New message[^"]*"""([\s\S]*?)"""/)?.[1] ?? "").toLowerCase();
+  const actions: { action: string; target: string | null; value: string | null }[] = [];
+  const add = (action: string, target: string | null, value: string | null) => actions.push({ action, target, value });
+  if (/week first/.test(said)) add("set_view", "pageOrder", "week_first");
+  const colour = said.match(/pink|blue|green|yellow/);
+  if (colour) add("set_view", "highlighter", colour[0]);
+  if (/hide (the )?photos/.test(said)) add("set_view", "photos", "off");
+  if (/compact/.test(said)) add("set_view", "spacing", "compact");
+  if (/sodium/.test(said)) add("add_widget", "nutrient_trend", "sodium");
+  const rename = said.match(/rename .* to (.+)/);
+  if (rename) add("rename_meal", "m1", rename[1]);
+  const grams = said.match(/(\d+) ?g\b/);
+  if (grams) add("set_ingredient_grams", "m1.1", grams[1]);
+  if (/delete/.test(said)) add("delete_meal", "m1", null);
+  // A made-up instruction, to show that the app drops what is not on its list.
+  if (/break the rules/.test(said)) add("set_view", "customCss", "body{display:none}");
+  return { reply: actions.length ? "Here is what I would change." : "I can only change how your journal looks and edit recent meals.", actions };
 }
 
 function safeJson(s: string): Record<string, unknown> {

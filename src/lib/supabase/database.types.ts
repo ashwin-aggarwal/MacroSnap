@@ -554,7 +554,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "inference_purpose": "vision"|"summary"|"question"|"correction"|"label","meal_source": "photo"|"text"|"label"|"saved_food"|"shortcut"|"mcp"|"manual","meal_status": "processing"|"saved"|"failed","nutrient_source": "user"|"label"|"database"|"ai"|"unknown","review_status": "unreviewed"|"reviewed","saved_food_kind": "food"|"recipe"|"meal"|"restaurant"|"supplement","summary_mode": "deterministic"|"local"|"cloud"
+            "inference_purpose": "vision"|"summary"|"question"|"correction"|"label"|"assistant","meal_source": "photo"|"text"|"label"|"saved_food"|"shortcut"|"mcp"|"manual","meal_status": "processing"|"saved"|"failed","nutrient_source": "user"|"label"|"database"|"ai"|"unknown","review_status": "unreviewed"|"reviewed","saved_food_kind": "food"|"recipe"|"meal"|"restaurant"|"supplement","summary_mode": "deterministic"|"local"|"cloud"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -674,7 +674,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "inference_purpose": ["vision", "summary", "question", "correction", "label"],"meal_source": ["photo", "text", "label", "saved_food", "shortcut", "mcp", "manual"],"meal_status": ["processing", "saved", "failed"],"nutrient_source": ["user", "label", "database", "ai", "unknown"],"review_status": ["unreviewed", "reviewed"],"saved_food_kind": ["food", "recipe", "meal", "restaurant", "supplement"],"summary_mode": ["deterministic", "local", "cloud"]
+            "inference_purpose": ["vision", "summary", "question", "correction", "label", "assistant"],"meal_source": ["photo", "text", "label", "saved_food", "shortcut", "mcp", "manual"],"meal_status": ["processing", "saved", "failed"],"nutrient_source": ["user", "label", "database", "ai", "unknown"],"review_status": ["unreviewed", "reviewed"],"saved_food_kind": ["food", "recipe", "meal", "restaurant", "supplement"],"summary_mode": ["deterministic", "local", "cloud"]
           }
         }
 } as const
