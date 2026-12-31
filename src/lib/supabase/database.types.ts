@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "barcode_products": {
+            "ai_credentials": {
+                  Row: {
+                    "created_at": string,"encrypted_key": string,"key_hint": string,"model": string,"provider": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"encrypted_key": string,"key_hint": string,"model": string,"provider": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"encrypted_key"?: string,"key_hint"?: string,"model"?: string,"provider"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_credentials_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"barcode_products": {
                   Row: {
                     "barcode": string,"fetched_at": string,"product": Json | null
                   }
@@ -345,6 +365,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"nutrition_documents": {
+                  Row: {
+                    "body": string | null,"created_at": string,"file_paths": (string)[],"foods": NonNullable<Json>,"has_more": boolean,"id": string,"kind": string,"notes": string | null,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"file_paths"?: (string)[],"foods"?: NonNullable<Json>,"has_more"?: boolean,"id"?: string,"kind": string,"notes"?: string | null,"title": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"file_paths"?: (string)[],"foods"?: NonNullable<Json>,"has_more"?: boolean,"id"?: string,"kind"?: string,"notes"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "nutrition_documents_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"data_revision": number,"display_name": string | null,"id": string,"onboarding_completed": boolean,"timezone": string,"updated_at": string
@@ -493,14 +533,14 @@ isOneToOne: false
                   ]
                 },"user_preferences": {
                   Row: {
-                    "cloud_summaries_opt_in": boolean,"created_at": string,"custom_targets": NonNullable<Json>,"daily_request_limit": number,"enabled_nutrients": (string)[],"local_ai_model": string | null,"meal_type_boundaries": NonNullable<Json>,"monthly_spend_limit_usd": number,"reference_system": string,"review_before_save": boolean,"show_calories": boolean,"summary_mode": Database["public"]['Enums']["summary_mode"],"theme": string,"updated_at": string,"user_id": string
+                    "ai_provider": string | null,"cloud_summaries_opt_in": boolean,"created_at": string,"custom_targets": NonNullable<Json>,"daily_request_limit": number,"enabled_nutrients": (string)[],"local_ai_model": string | null,"meal_type_boundaries": NonNullable<Json>,"monthly_spend_limit_usd": number,"reference_system": string,"review_before_save": boolean,"show_calories": boolean,"summary_mode": Database["public"]['Enums']["summary_mode"],"theme": string,"updated_at": string,"user_id": string,"view_settings": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id": string
+                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id": string,"view_settings"?: NonNullable<Json>
                   }
                   Update: {
-                    "cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id"?: string
+                    "ai_provider"?: string | null,"cloud_summaries_opt_in"?: boolean,"created_at"?: string,"custom_targets"?: NonNullable<Json>,"daily_request_limit"?: number,"enabled_nutrients"?: (string)[],"local_ai_model"?: string | null,"meal_type_boundaries"?: NonNullable<Json>,"monthly_spend_limit_usd"?: number,"reference_system"?: string,"review_before_save"?: boolean,"show_calories"?: boolean,"summary_mode"?: Database["public"]['Enums']["summary_mode"],"theme"?: string,"updated_at"?: string,"user_id"?: string,"view_settings"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -534,7 +574,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "inference_purpose": "vision"|"summary"|"question"|"correction"|"label","meal_source": "photo"|"text"|"label"|"saved_food"|"shortcut"|"mcp"|"manual","meal_status": "processing"|"saved"|"failed","nutrient_source": "user"|"label"|"database"|"ai"|"unknown","review_status": "unreviewed"|"reviewed","saved_food_kind": "food"|"recipe"|"meal"|"restaurant"|"supplement","summary_mode": "deterministic"|"local"|"cloud"
+            "inference_purpose": "vision"|"summary"|"question"|"correction"|"label"|"assistant","meal_source": "photo"|"text"|"label"|"saved_food"|"shortcut"|"mcp"|"manual","meal_status": "processing"|"saved"|"failed","nutrient_source": "user"|"label"|"database"|"ai"|"unknown","review_status": "unreviewed"|"reviewed","saved_food_kind": "food"|"recipe"|"meal"|"restaurant"|"supplement","summary_mode": "deterministic"|"local"|"cloud"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -654,7 +694,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "inference_purpose": ["vision", "summary", "question", "correction", "label"],"meal_source": ["photo", "text", "label", "saved_food", "shortcut", "mcp", "manual"],"meal_status": ["processing", "saved", "failed"],"nutrient_source": ["user", "label", "database", "ai", "unknown"],"review_status": ["unreviewed", "reviewed"],"saved_food_kind": ["food", "recipe", "meal", "restaurant", "supplement"],"summary_mode": ["deterministic", "local", "cloud"]
+            "inference_purpose": ["vision", "summary", "question", "correction", "label", "assistant"],"meal_source": ["photo", "text", "label", "saved_food", "shortcut", "mcp", "manual"],"meal_status": ["processing", "saved", "failed"],"nutrient_source": ["user", "label", "database", "ai", "unknown"],"review_status": ["unreviewed", "reviewed"],"saved_food_kind": ["food", "recipe", "meal", "restaurant", "supplement"],"summary_mode": ["deterministic", "local", "cloud"]
           }
         }
 } as const

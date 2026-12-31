@@ -589,3 +589,228 @@ input[type="radio"] {
   border: 1.6px solid var(--ink);
   border-radius: 3px 6px 4px 7px;
 }
+
+/* ---- Layout choices (Settings, Journal layout) ---- */
+[data-highlighter="pink"] {
+  --hl: #f9c3d3;
+  --highlight: rgba(246, 160, 188, 0.6);
+}
+[data-highlighter="blue"] {
+  --hl: #b9dcf3;
+  --highlight: rgba(140, 198, 236, 0.6);
+}
+[data-highlighter="green"] {
+  --hl: #cbe6a6;
+  --highlight: rgba(172, 216, 116, 0.6);
+}
+.dark [data-highlighter="pink"] {
+  --hl: #633b49;
+  --highlight: rgba(140, 74, 98, 0.55);
+}
+.dark [data-highlighter="blue"] {
+  --hl: #2f4d61;
+  --highlight: rgba(62, 104, 134, 0.55);
+}
+.dark [data-highlighter="green"] {
+  --hl: #42552d;
+  --highlight: rgba(88, 116, 56, 0.55);
+}
+[data-paper="lines"] .notebook-page {
+  background: var(--paper) linear-gradient(transparent 27px, var(--line-soft) 27px) 0 0 / 100% 28px;
+}
+[data-paper="grid"] .notebook-page {
+  background:
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--paper);
+}
+[data-paper="plain"] .notebook-page {
+  background: var(--paper);
+}
+html:has([data-text="large"]) {
+  font-size: 112.5%;
+}
+[data-spacing="compact"] .sheet {
+  padding: 0.75rem;
+}
+[data-spacing="compact"] .tl-gap {
+  height: 1.4rem !important;
+}
+[data-spacing="compact"] .tl-body {
+  min-height: 0;
+}
+[data-spacing="compact"] .tl-photo {
+  width: 5.5rem;
+}
+[data-spacing="compact"] .spread {
+  row-gap: 1.25rem;
+}
+
+/* Month view. Colours mark the meal type and are always paired with a name, a key or a label. */
+[data-type] {
+  --mark: var(--ink-faint);
+}
+[data-type="breakfast"] {
+  --mark: #d9a13a;
+}
+[data-type="lunch"] {
+  --mark: #6f9a6b;
+}
+[data-type="dinner"] {
+  --mark: #6c86b3;
+}
+[data-type="snack"] {
+  --mark: #c98072;
+}
+.month-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.month-grid th {
+  padding: 0.35rem 0;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.month-grid td {
+  padding: 0;
+  vertical-align: top;
+  border-top: 1px solid var(--line-soft);
+}
+.month-grid td + td {
+  border-left: 1px solid var(--line-soft);
+}
+.month-cell {
+  position: relative;
+  min-height: 4.25rem;
+  padding: 0.2rem;
+}
+.month-out {
+  background: var(--paper-2);
+}
+.month-out .month-num {
+  color: var(--ink-3);
+}
+.month-today {
+  background: color-mix(in srgb, var(--hl) 40%, transparent);
+}
+.month-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.35;
+}
+/* The day's link covers its cell; the meal links sit above it. */
+.month-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.month-open:hover::after {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.month-open:focus-visible {
+  outline: none;
+}
+.month-open:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.month-num {
+  min-width: 1.6rem;
+  text-align: center;
+}
+.month-today .month-num {
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.month-kcal {
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+.month-bars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+.month-bars i {
+  width: 0.7rem;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mark);
+}
+.month-meals {
+  display: none;
+}
+.month-key::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 0.9em;
+  margin-right: 0.35rem;
+  vertical-align: -0.1em;
+  border-radius: 2px;
+  background: var(--mark);
+}
+@media (min-width: 900px) {
+  .month-cell {
+    min-height: 8.6rem;
+    padding: 0.35rem 0.4rem;
+  }
+  .month-head {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .month-num {
+    text-align: left;
+  }
+  .month-today .month-num {
+    text-align: center;
+  }
+  .month-kcal {
+    font-size: 0.8rem;
+  }
+  .month-bars {
+    display: none;
+  }
+  .month-meals {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    margin-top: 0.2rem;
+  }
+  .month-meals a {
+    position: relative;
+    z-index: 1;
+    display: block;
+    overflow: hidden;
+    padding: 0.1rem 0.35rem;
+    border-left: 4px solid var(--mark);
+    border-radius: 2px;
+    background: var(--paper-2);
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .month-meals a:hover {
+    background: var(--paper-3);
+  }
+  .month-meals .month-more {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink-3);
+  }
+}
+
+/* A closed popover must stay hidden, so it is only laid out while open. */
+.toasts:popover-open {
+  display: flex;
+}

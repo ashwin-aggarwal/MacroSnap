@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Heading, Sheet } from "@/components/ui/primitives";
-import { providerStatus, type ProviderConfigStatus } from "@/lib/ai/registry";
+import { statusFor } from "@/lib/ai/credentials";
+import type { ProviderConfigStatus } from "@/lib/ai/registry";
 import { runDiagnostics, type DiagnosticItem } from "@/lib/diagnostics";
 import { requireUser } from "@/lib/user/context";
 import { ProbeChecklist } from "./probe-checklist";
@@ -33,7 +34,7 @@ function todoFor(item: DiagnosticItem, providers: Record<string, ProviderConfigS
     case "summary": {
       const p = providers[item.key];
       const choose = item.key === "vision" ? "AI_PROVIDER" : "SUMMARY_PROVIDER";
-      if (p.isMock) return { text: `${item.label} uses the mock provider. Choose a real provider and add its key.`, vars: [choose] };
+      if (p.isMock) return { text: `${item.label} uses the mock provider. Choose a real provider and add its key${item.key === "vision" ? ", in Settings under Your AI or on the server" : ""}.`, vars: [choose] };
       return { text: `Finish configuring ${item.label.toLowerCase()} (${p.provider}).`, vars: [choose, KEY_VARS[p.provider]].filter(Boolean) };
     }
     default:
@@ -44,7 +45,7 @@ function todoFor(item: DiagnosticItem, providers: Record<string, ProviderConfigS
 export default async function SetupPage() {
   const ctx = await requireUser();
   const items = await runDiagnostics(ctx);
-  const providers = providerStatus();
+  const providers = await statusFor(ctx);
   const todos = items.flatMap((i) => {
     const t = todoFor(i, providers);
     return t ? [{ key: i.key, ...t }] : [];

@@ -5,5 +5,5 @@ import { requireUser } from "@/lib/user/context";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireUser();
   if (!ctx.profile.onboarding_completed) redirect("/onboarding");
-  return <AppShell email={ctx.email}>{children}</AppShell>;
+  return <AppShell email={ctx.email} view={ctx.view}>{children}</AppShell>;
 }

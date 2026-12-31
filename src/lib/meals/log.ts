@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { getVisionProvider } from "@/lib/ai/registry";
+import { visionProviderFor } from "@/lib/ai/credentials";
 import { CORRECTION_PROMPT_VERSION, CORRECTION_SYSTEM_PROMPT, LABEL_PROMPT_VERSION, LABEL_SYSTEM_PROMPT, VISION_PROMPT_VERSION, VISION_SYSTEM_PROMPT, correctionUserText, visionUserText, type KnownFoods } from "@/lib/ai/prompts";
 import { AiCorrectionSchema, AiLabelSchema, AiMealEstimateSchema, type AiIngredient, type AiMealEstimate } from "@/lib/ai/schema";
 import { AiProviderError, type ImageInput } from "@/lib/ai/types";
@@ -135,7 +135,7 @@ async function findFailedAttempt(ctx: UserContext, sha: string | null, context: 
 const MAX_OUTPUT_TOKENS = 4000;
 
 async function runVision(ctx: UserContext, images: ImageInput[], context: string | null, known: KnownFoods, mealIdForRecord?: string | null): Promise<{ estimate: AiMealEstimate; meta: EstimationMeta; inferenceRecordId: string | null }> {
-  const provider = getVisionProvider();
+  const provider = await visionProviderFor(ctx);
   const limits = await checkInferenceLimits(ctx.db, ctx.userId, ctx.timeZone);
   if (!limits.allowed && provider.id !== "mock") throw new HttpError(429, limits.reason ?? "AI request limit reached", "limit_reached");
   const start = Date.now();
@@ -351,7 +351,7 @@ function knownMacros(n: NutrientMap): AiIngredient["estimated_macros"] {
 /** Natural-language correction: the model rewrites the ingredient list; nutrition is recomputed deterministically. */
 export async function correctMeal(ctx: UserContext, mealId: string, correction: string): Promise<{ meal: Meal; summary: string }> {
   const meal = await getMeal(ctx.db, ctx.userId, mealId);
-  const provider = getVisionProvider();
+  const provider = await visionProviderFor(ctx);
   const limits = await checkInferenceLimits(ctx.db, ctx.userId, ctx.timeZone);
   if (!limits.allowed && provider.id !== "mock") throw new HttpError(429, limits.reason ?? "AI request limit reached", "limit_reached");
   const current = {
@@ -361,13 +361,14 @@ export async function correctMeal(ctx: UserContext, mealId: string, correction: 
       (i): AiIngredient => ({ name: i.name, quantity: i.quantity, unit: i.unit, grams: i.grams, preparation: i.portionNote, confidence: 1, estimated_macros: knownMacros(i.nutrients) }),
     ),
   };
-  const res = await provider.structured({
-    system: CORRECTION_SYSTEM_PROMPT,
-    text: correctionUserText(JSON.stringify(current), correction),
-    schema: AiCorrectionSchema,
-    schemaName: "meal_correction",
-    maxOutputTokens: 1200,
-  });
+  const start = Date.now();
+  let res;
+  try {
+    res = await provider.structured({ system: CORRECTION_SYSTEM_PROMPT, text: correctionUserText(JSON.stringify(current), correction), schema: AiCorrectionSchema, schemaName: "meal_correction", maxOutputTokens: MAX_OUTPUT_TOKENS });
+  } catch (err) {
+    if (ctx.admin) await recordInference(ctx.admin, { userId: ctx.userId, purpose: "correction", provider: provider.id, model: provider.model, status: "error", errorCode: err instanceof AiProviderError ? err.code : "unknown", usage: err instanceof AiProviderError ? err.usage : null, latencyMs: Date.now() - start, mealId });
+    throw err;
+  }
   if (ctx.admin) await recordInference(ctx.admin, { userId: ctx.userId, purpose: "correction", provider: res.provider, model: res.model, status: provider.id === "mock" ? "mock" : "ok", usage: res.usage, latencyMs: res.latencyMs, mealId });
   const resolved = await resolveEstimate({ ...res.data, is_food: true, title: res.data.title ?? meal.title, meal_type: meal.mealType, assumptions: [], confidence: meal.estimation.confidence ?? 0.7, clarifying_question: null, nutrition_label: null }, makeMatcher(ctx), { foods: await listSavedFoods(ctx.db, ctx.userId), picks: [], note: correction });
   // Keep user-overridden nutrient values for ingredients whose name did not change.
@@ -427,7 +428,7 @@ export interface LabelScan {
 /** Read a package label into a draft. Nothing is saved to the library until the person confirms it. */
 export async function scanLabel(ctx: UserContext, photos: Buffer[]): Promise<LabelScan> {
   if (photos.length === 0) throw new HttpError(400, "Add a photo of the label.", "empty");
-  const provider = getVisionProvider();
+  const provider = await visionProviderFor(ctx);
   const limits = await checkInferenceLimits(ctx.db, ctx.userId, ctx.timeZone);
   if (!limits.allowed && provider.id !== "mock") throw new HttpError(429, limits.reason ?? "AI request limit reached", "limit_reached");
   const { ids, images } = await storePhotos(ctx, photos);

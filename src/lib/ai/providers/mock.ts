@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AiProvider, ProviderResponse, StructuredRequest, TextRequest } from "../types";
-import { AiMealEstimateSchema, AiCorrectionSchema, type AiLabel } from "../schema";
+import { AiMealEstimateSchema, AiCorrectionSchema, type AiDocument, type AiLabel } from "../schema";
 
 /**
  * Deterministic mock provider for development, demos and automated tests.
@@ -117,6 +117,7 @@ export class MockProvider implements AiProvider {
   id = "mock" as const;
   model = "mock-vision-1";
   supportsImages = true;
+  supportsPdf = true;
   supportsJsonSchema = true;
 
   async structured<T>(req: StructuredRequest<T>): Promise<ProviderResponse<T>> {
@@ -141,6 +142,8 @@ export class MockProvider implements AiProvider {
       if (two) next = next.map((i) => (/egg/.test(i.name.toLowerCase()) ? { ...i, quantity: 2, grams: 100 } : i));
       if (/more chicken/.test(correction)) next = next.map((i) => (/chicken/.test(i.name.toLowerCase()) ? { ...i, grams: (i.grams ?? 100) * 1.5 } : i));
       data = { ingredients: next, portion_multiplier: multiplier, title: null, summary_of_change: `Applied: ${correction.slice(0, 80)}` } satisfies z.infer<typeof AiCorrectionSchema>;
+    } else if (req.schemaName === "journal_plan") {
+      data = mockPlan(req.text);
     } else if (req.schemaName === "food_label") {
       data = {
         readable: true,
@@ -161,6 +164,8 @@ export class MockProvider implements AiProvider {
           { key: "iron", value: 8, unit: "mg" },
         ],
       } satisfies AiLabel;
+    } else if (req.schemaName === "food_document") {
+      data = MOCK_DOCUMENT;
     } else {
       data = pickMeal(req.text);
     }
@@ -188,6 +193,39 @@ export class MockProvider implements AiProvider {
   async healthCheck() {
     return { ok: true, message: "Mock provider: deterministic sample results, no API calls." };
   }
+}
+
+const MOCK_DOCUMENT: AiDocument = {
+  readable: true,
+  title: "Mock Cafe menu",
+  more_foods: false,
+  foods: [
+    { name: "Turkey club sandwich", brand: "Mock Cafe", serving_size_text: "1 sandwich (250g)", nutrients: [{ key: "calories", value: 520, unit: "kcal" }, { key: "protein", value: 35, unit: "g" }, { key: "carbs", value: 50, unit: "g" }, { key: "fat", value: 20, unit: "g" }, { key: "sodium", value: 1100, unit: "mg" }] },
+    { name: "Tomato soup", brand: "Mock Cafe", serving_size_text: "1 bowl (300g)", nutrients: [{ key: "calories", value: 180, unit: "kcal" }, { key: "protein", value: 4, unit: "g" }, { key: "carbs", value: 24, unit: "g" }, { key: "fat", value: 8, unit: "g" }] },
+    // Numbers that do not add up, so the warning can be seen and tested.
+    { name: "Blueberry muffin", brand: "Mock Cafe", serving_size_text: "1 muffin (110g)", nutrients: [{ key: "calories", value: 90, unit: "kcal" }, { key: "protein", value: 6, unit: "g" }, { key: "carbs", value: 55, unit: "g" }, { key: "fat", value: 16, unit: "g" }] },
+  ],
+};
+
+/** Understands a few sample phrases, so the layout chat can be tried and tested without a key. */
+function mockPlan(text: string) {
+  const said = (text.match(/New message[^"]*"""([\s\S]*?)"""/)?.[1] ?? "").toLowerCase();
+  const actions: { action: string; target: string | null; value: string | null }[] = [];
+  const add = (action: string, target: string | null, value: string | null) => actions.push({ action, target, value });
+  if (/week first/.test(said)) add("set_view", "pageOrder", "week_first");
+  const colour = said.match(/pink|blue|green|yellow/);
+  if (colour) add("set_view", "highlighter", colour[0]);
+  if (/hide (the )?photos/.test(said)) add("set_view", "photos", "off");
+  if (/compact/.test(said)) add("set_view", "spacing", "compact");
+  if (/sodium/.test(said)) add("add_widget", "nutrient_trend", "sodium");
+  const rename = said.match(/rename .* to (.+)/);
+  if (rename) add("rename_meal", "m1", rename[1]);
+  const grams = said.match(/(\d+) ?g\b/);
+  if (grams) add("set_ingredient_grams", "m1.1", grams[1]);
+  if (/delete/.test(said)) add("delete_meal", "m1", null);
+  // A made-up instruction, to show that the app drops what is not on its list.
+  if (/break the rules/.test(said)) add("set_view", "customCss", "body{display:none}");
+  return { reply: actions.length ? "Here is what I would change." : "I can only change how your journal looks and edit recent meals.", actions };
 }
 
 function safeJson(s: string): Record<string, unknown> {

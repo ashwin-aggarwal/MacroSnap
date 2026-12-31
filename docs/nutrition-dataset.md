@@ -37,13 +37,19 @@ All IDs exist in nutrient.csv with the expected names and units (1063 is named "
 - 139 foods have no portion data. Up to 6 portions per food; "RACC" is labelled "reference serving".
 - SR Legacy subset is chosen by scripts/queries.txt with scripts/build.js; picks are listed in scripts/picks.txt. Brand-named records appear where SR had no generic one (e.g. some cereals, candies, Gatorade).
 
+## foods.more.json
+
+The rest of SR Legacy, built by `scripts/build-more-foods.ts` with the same units and rounding: 6,548 more foods, 7,690 in all. Left out: baby foods, American Indian/Alaska Native foods, and any food missing calories, protein, carbs or fat. The short list is tried first; the long one leads only when it explains more of the words.
+
+USDA has no plain chicken tenderloin in either release. It is the inner strip of the breast, so the app uses skinless breast meat for it. Breaded or fried tenders keep their own entries.
+
 ## Where a meal's numbers come from
 
 For each ingredient, the first of these that has an answer is used:
 
 1. The person's own saved foods (checked foods and staples only). If it could be more than one, or is not clear, the app asks.
 2. A nutrition label in the photo.
-3. The built-in USDA list above.
+3. The built-in USDA lists above.
 4. USDA FoodData Central online, only when `USDA_FDC_API_KEY` is set. Answers, including "nothing found", are kept for 90 days.
 5. An AI estimate, always marked as one. It can never be saved as a checked food.
 

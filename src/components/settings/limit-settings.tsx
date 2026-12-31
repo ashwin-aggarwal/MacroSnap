@@ -25,7 +25,7 @@ export function LimitSettings({ dailyRequests, monthlyUsd }: { dailyRequests: nu
           <Input id="monthly-limit" type="number" inputMode="decimal" min={0} max={1000} step="0.01" required value={monthly} onChange={(e) => setMonthly(e.target.value)} />
         </div>
       </div>
-      <p className="font-sans text-xs text-ink-3">The server checks these before each AI request. 0 means no limit. Spend is estimated from list prices, so also set a cap with your provider.</p>
+      <p className="font-sans text-xs text-ink-3">The server checks these before each AI request. 0 means no limit. The layout chat has its own small daily limit, but its cost counts toward the month. Spend is estimated from list prices, so also set a cap with your provider.</p>
       <Button type="submit" variant="primary" disabled={saving}>
         Save limits
       </Button>

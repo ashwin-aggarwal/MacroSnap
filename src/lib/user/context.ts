@@ -6,6 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { safeTimeZone, todayLocal } from "@/lib/time";
 import { HttpError } from "@/lib/http/errors";
 import { isEmailAllowed } from "@/lib/env";
+import { parseView, type ViewSettings } from "@/lib/view/settings";
 
 export type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
 export type PreferencesRow = Database["public"]["Tables"]["user_preferences"]["Row"];
@@ -22,6 +23,7 @@ export interface UserContext {
   today: string;
   enabledNutrients: NutrientKey[];
   customTargets: Partial<Record<NutrientKey, number>>;
+  view: ViewSettings;
 }
 
 function parseTargets(raw: unknown): Partial<Record<NutrientKey, number>> {
@@ -77,6 +79,7 @@ export async function getUserContext(): Promise<UserContext | null> {
     today: todayLocal(timeZone),
     enabledNutrients: prefs.enabled_nutrients.filter(isNutrientKey),
     customTargets: parseTargets(prefs.custom_targets),
+    view: parseView(prefs.view_settings),
   };
 }
 
@@ -111,5 +114,6 @@ export async function contextForUserId(admin: Db, userId: string): Promise<UserC
     today: todayLocal(timeZone),
     enabledNutrients: prefs.enabled_nutrients.filter(isNutrientKey),
     customTargets: parseTargets(prefs.custom_targets),
+    view: parseView(prefs.view_settings),
   };
 }

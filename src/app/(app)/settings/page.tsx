@@ -1,26 +1,33 @@
 import Link from "next/link";
+import { AiKeySettings } from "@/components/settings/ai-key-settings";
 import { AiSettings } from "@/components/settings/ai-settings";
 import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { DataSettings } from "@/components/settings/data-settings";
 import { InstallApp } from "@/components/settings/install-app";
+import { LayoutChat } from "@/components/settings/layout-chat";
 import { LimitSettings } from "@/components/settings/limit-settings";
 import { LoggingSettings } from "@/components/settings/logging-settings";
 import { NutrientSettings } from "@/components/settings/nutrient-settings";
 import { ProfileSettings } from "@/components/settings/profile-settings";
 import { ShortcutSettings } from "@/components/settings/shortcut-settings";
+import { ViewSettings } from "@/components/settings/view-settings";
 import type { Theme } from "@/components/settings/theme";
 import { Heading, Sheet } from "@/components/ui/primitives";
+import { isKeyProvider } from "@/lib/ai/catalog";
+import { listKeys, statusFor } from "@/lib/ai/credentials";
 import { providerStatus } from "@/lib/ai/registry";
 import { requireUser } from "@/lib/user/context";
 
 export const metadata = { title: "Settings" };
 
 const SECTIONS = [
+  ["your-ai", "Your AI"],
   ["appearance", "Appearance"],
+  ["layout", "Journal layout"],
   ["profile", "Profile"],
   ["nutrients", "Nutrients and targets"],
   ["logging", "Logging"],
-  ["ai", "AI and summaries"],
+  ["ai", "Summaries"],
   ["limits", "Spending limits"],
   ["shortcut", "iPhone Shortcut"],
   ["install", "Install as app"],
@@ -39,7 +46,8 @@ function Section({ id, children }: { id: (typeof SECTIONS)[number][0]; children:
 export default async function SettingsPage() {
   const ctx = await requireUser();
   const { prefs, profile } = ctx;
-  const ps = providerStatus();
+  const [ps, keys] = await Promise.all([statusFor(ctx), listKeys(ctx)]);
+  const server = providerStatus().vision;
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <Heading level={1}>Settings</Heading>
@@ -57,14 +65,24 @@ export default async function SettingsPage() {
         </Link>
       </nav>
 
+      <Section id="your-ai">
+        <AiKeySettings keys={keys} active={isKeyProvider(prefs.ai_provider) ? prefs.ai_provider : null} serverName={`${server.provider} ${server.model ?? ""}`.trim()} serverIsMock={server.isMock} monthlyLimit={Number(prefs.monthly_spend_limit_usd)} />
+      </Section>
       <Section id="appearance">
-        <AppearanceSettings initial={prefs.theme as Theme} />
+        <AppearanceSettings key={prefs.theme} initial={prefs.theme as Theme} />
+      </Section>
+      <Section id="layout">
+        <div className="mb-5">
+          <LayoutChat isMock={ps.vision.isMock} />
+        </div>
+        <ViewSettings initial={ctx.view} />
       </Section>
       <Section id="profile">
         <ProfileSettings timeZone={ctx.timeZone} displayName={profile.display_name} email={ctx.email} />
       </Section>
       <Section id="nutrients">
         <NutrientSettings
+          key={`${ctx.enabledNutrients.join()}:${prefs.show_calories}`}
           enabled={ctx.enabledNutrients}
           customTargets={ctx.customTargets}
           showCalories={prefs.show_calories}

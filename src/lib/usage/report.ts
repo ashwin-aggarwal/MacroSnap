@@ -53,7 +53,8 @@ export async function usageReport(db: Db, userId: string, timeZone: string, toda
         month.summaryCostUsd += cost;
       }
       if (date === today) {
-        todayAgg.requests += 1;
+        // Counted the way the daily limit counts: the layout chat has its own cap.
+        if (r.purpose !== "assistant") todayAgg.requests += 1;
         todayAgg.costUsd += cost;
       }
     }

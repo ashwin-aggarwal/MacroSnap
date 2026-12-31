@@ -1,5 +1,5 @@
 import { TZDate } from "@date-fns/tz";
-import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek, subDays } from "date-fns";
+import { addDays, addMonths, differenceInCalendarDays, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek, subDays } from "date-fns";
 
 /** Local calendar helpers. All "local" values are computed in the user's IANA timezone. */
 
@@ -64,9 +64,22 @@ export function weekStartOf(date: string): string {
   return format(startOfWeek(parseISO(date), { weekStartsOn: 1 }), "yyyy-MM-dd");
 }
 
-export function formatLocalDate(date: string, style: "long" | "short" | "weekday" = "long"): string {
+/** Same day in another month, or that month's last day. */
+export function addLocalMonths(date: string, months: number): string {
+  return format(addMonths(parseISO(date), months), "yyyy-MM-dd");
+}
+
+/** The full weeks, Sunday first, that cover the month `date` is in. */
+export function monthWeeks(date: string): string[][] {
+  const d = parseISO(date);
+  const days = dateRange(format(startOfWeek(startOfMonth(d)), "yyyy-MM-dd"), format(endOfWeek(endOfMonth(d)), "yyyy-MM-dd"));
+  return Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
+}
+
+export function formatLocalDate(date: string, style: "long" | "short" | "weekday" | "month" = "long"): string {
   const d = parseISO(date);
   if (style === "short") return format(d, "MMM d");
+  if (style === "month") return format(d, "MMMM yyyy");
   if (style === "weekday") return format(d, "EEEE");
   return format(d, "EEEE, MMMM d, yyyy");
 }

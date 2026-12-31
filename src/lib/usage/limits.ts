@@ -29,7 +29,7 @@ export async function checkInferenceLimits(db: Db, userId: string, timeZone: str
   const rows = await fetchAll((from, to) =>
     db
       .from("inference_records")
-      .select("created_at, estimated_cost_usd, status")
+      .select("created_at, estimated_cost_usd, status, purpose")
       .eq("user_id", userId)
       .gte("created_at", instantFromLocal(monthStart, "00:00", timeZone).toISOString())
       .order("created_at", { ascending: false })
@@ -41,7 +41,8 @@ export async function checkInferenceLimits(db: Db, userId: string, timeZone: str
   for (const r of rows) {
     if (r.status === "mock") continue;
     monthSpendUsd += Number(r.estimated_cost_usd ?? 0);
-    if (r.created_at >= sinceDay && localDateOf(r.created_at, timeZone) === today) requestsToday += 1;
+    // The layout chat has its own daily cap, so chatting never uses up the day's food photos.
+    if (r.purpose !== "assistant" && r.created_at >= sinceDay && localDateOf(r.created_at, timeZone) === today) requestsToday += 1;
   }
   if (dailyLimit > 0 && requestsToday >= dailyLimit) {
     return { allowed: false, reason: `Daily AI request limit reached (${dailyLimit}). Manual logging still works; raise the limit in Settings.`, requestsToday, dailyLimit, monthSpendUsd, monthlyLimitUsd };

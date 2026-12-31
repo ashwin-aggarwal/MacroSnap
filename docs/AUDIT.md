@@ -10,11 +10,12 @@ Compared with the original MacroSnap request.
 | Sign-in and privacy | Password sign-in, closed pages and API routes, separation between accounts, private photo storage, account deletion including photo files |
 | Logging | Text and photo meals, review before saving, automatic saving, failure and retry without duplicates, HEIC conversion with metadata removed |
 | Meals | Correcting in words, deleting and undoing, ingredient totals |
-| Nutrition | Totals, unit conversion, unknown values, data coverage, gap wording, 1,142 built-in USDA foods |
+| Nutrition | Totals, unit conversion, unknown values, data coverage, gap wording, 7,690 built-in USDA foods |
 | Dashboard | Adding and reordering widgets, saving, presets, micronutrients, monthly summary, custom comparison |
 | Insights | Running and pinning a ready-made question; the calculation engine behind all 21 questions |
 | Summaries | Computed summaries, caching, switching modes, download and use of a real 290 MB in-browser model |
 | Food library | Label scan and check screen, barcode photo, staples picker, "which one was it?", AI-free logging, exact amount conversion, versions, history unchanged by edits, USDA and barcode lookups kept, privacy between accounts |
+| Documents | A PDF, photos or pasted text become a list of foods (sample AI), ticked foods are saved, privacy between accounts, page counts match macOS on 400 PDFs. Not tested with a real AI |
 | Saved foods and export | Logging a saved food without AI, JSON and CSV export |
 | iPhone Shortcut endpoint | Creating a token and logging a meal with it |
 | MCP | Logging and editing a meal, refusing a bad token |

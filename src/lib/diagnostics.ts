@@ -1,5 +1,5 @@
 import "server-only";
-import { providerStatus } from "@/lib/ai/registry";
+import { statusFor, visionProviderFor } from "@/lib/ai/credentials";
 import { buildProvider } from "@/lib/ai/registry";
 import { env } from "@/lib/env";
 import { BUNDLED } from "@/lib/food-db/bundled";
@@ -30,7 +30,7 @@ export async function runDiagnostics(ctx: UserContext, opts: { probeAi?: boolean
 
   items.push({ key: "service_role", label: "Server service role", status: ctx.admin ? "ok" : "warn", detail: ctx.admin ? "Configured (usage tracking, Shortcuts and MCP enabled)." : "SUPABASE_SERVICE_ROLE_KEY not set: usage records, Shortcut tokens and MCP are disabled." });
 
-  const ps = providerStatus();
+  const ps = await statusFor(ctx);
   for (const p of [ps.vision, ps.summary]) {
     const label = p.purpose === "vision" ? "Vision inference" : "Summary inference";
     if (p.provider === "none") {
@@ -45,7 +45,7 @@ export async function runDiagnostics(ctx: UserContext, opts: { probeAi?: boolean
     let status: DiagnosticItem["status"] = p.isMock ? "warn" : "ok";
     if (opts.probeAi && !p.isMock) {
       try {
-        const provider = buildProvider(p.provider, p.model ?? undefined);
+        const provider = p.purpose === "vision" ? await visionProviderFor(ctx) : buildProvider(p.provider, p.model ?? undefined);
         const h = await provider.healthCheck();
         detail += ` ${h.message}`;
         status = h.ok ? "ok" : "error";

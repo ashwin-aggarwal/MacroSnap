@@ -28,7 +28,7 @@ export const SavedFoodBody = z.object({
   servingAmount: z.number().positive().nullable().default(null),
   servingUnit: z.string().max(32).nullable().default(null),
   servingMl: z.number().positive().nullable().default(null),
-  dataSource: z.enum(["label", "barcode", "usda", "recipe", "meal", "manual"]).optional(),
+  dataSource: z.enum(["label", "barcode", "usda", "recipe", "meal", "manual", "document"]).optional(),
   sourceDetail: z.record(z.string().max(40), z.union([z.string().max(300), z.number(), z.null()])).default({}),
   verified: z.boolean().default(false),
   photoId: z.string().uuid().nullable().default(null),

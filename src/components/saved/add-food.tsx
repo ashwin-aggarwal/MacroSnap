@@ -19,7 +19,7 @@ interface Scan {
 type Step = { at: "menu" } | { at: "barcode" } | { at: "search" } | { at: "busy"; label: string } | { at: "exists"; scan: Scan; food: SavedFood } | { at: "edit"; start: EditorStart };
 
 /** Every way to add a food to the library, easiest first. */
-export function AddFood({ onClose, onSaved }: { onClose: () => void; onSaved: (food: SavedFood) => void }) {
+export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void; onSaved: (food: SavedFood) => void; onDocument?: () => void }) {
   const [step, setStep] = useState<Step>({ at: "menu" });
   const [error, setError] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -104,6 +104,7 @@ export function AddFood({ onClose, onSaved }: { onClose: () => void; onSaved: (f
               <Button className="min-h-11" onClick={() => { setError(null); setStep({ at: "search" }); }}>Common food (USDA)</Button>
               <Button className="min-h-11" onClick={() => edit(blankDraft({ kind: "recipe", dataSource: "recipe", servingLabel: "1 serving", ingredients: [emptyIngredient()] }), { title: "New recipe" })}>My own recipe</Button>
               <Button className="min-h-11" onClick={() => edit(blankDraft())}>Type it in</Button>
+              {onDocument && <Button className="min-h-11 sm:col-span-2" data-testid="add-document" onClick={onDocument}>Menu, chart or PDF with many foods</Button>}
             </div>
           </>
         )}

@@ -36,6 +36,7 @@ Secrets are not printed or saved in this folder. The database password is kept i
 | `ALLOWED_EMAILS` | yes | Who may use the app |
 | `CRON_SECRET` | yes | Protects the daily cleanup |
 | `AI_PROVIDER` and that provider's key | yes | `anthropic`, `openai`, `gemini`, `custom` or `ollama` |
+| `AI_KEYS_SECRET` | no | Encrypts API keys saved in Settings (32 characters or more). Without it the service role key is used. Changing whichever is in use means pasting saved keys again |
 | `AI_MODEL` | no | Replaces the default model |
 | `SUMMARY_PROVIDER`, `SUMMARY_MODEL` | no | Cloud-written summaries; `none` by default |
 | `USDA_FDC_API_KEY` | no | Looks up foods missing from the built-in list |

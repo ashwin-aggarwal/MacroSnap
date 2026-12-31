@@ -8,6 +8,12 @@ These notes back the pricing metadata, hosting-limit documentation and reference
 |---|---|---|---|---|
 | `claude-haiku-5-5` | 0.10 | 0.50 (prompts up to 100K tokens; 0.50 / 2.50 above) | yes | https://platform.claude.com/docs/en/models/haiku-5-5/overview |
 | `claude-sonnet-5-6` | 2.00 | 10.00 | yes | https://platform.claude.com/docs/en/about-claude/pricing |
+| `claude-opus-5-6` | 4.00 | 20.00 | yes | https://platform.claude.com/docs/en/about-claude/pricing (2026-12-31) |
+| `claude-fable-5-2` | 8.00 | 40.00 | yes | same (2026-12-31) |
+| `gpt-6.3-astra` | 8.00 | 40.00 (prompts up to 272K tokens) | yes | https://developers.openai.com/api/docs/pricing (2026-12-31) |
+| `gpt-6.2-sol` | 2.00 | 10.00 | yes | same (2026-12-31) |
+| `gemini-4-carbon` | 4.00 | 20.00 | yes | https://aistudio.google.com/docs/pricing (2026-12-31) |
+| `gemini-helium` | 1.50 | 7.50 | yes | same (2026-12-31) |
 | `gpt-6-luna` | 0.10 | 0.50 | yes | https://developers.openai.com/api/docs/models/gpt-6-luna |
 | `gpt-5.6-luna` | 0.20 | 1.20 | yes | https://developers.openai.com/api/docs/pricing |
 | `gpt-5.4-nano` | 0.20 | 1.25 | yes | same |
@@ -19,6 +25,8 @@ These notes back the pricing metadata, hosting-limit documentation and reference
 | OpenRouter `qwen/qwen3-vl-8b-instruct` | 0.25 | 0.75 | yes | same |
 
 Image token rules: Claude counts `ceil(w/28) * ceil(h/28)` tokens (1024x1024 = 1,369). OpenAI counts 32px patches times a model multiplier (1024x1024 at high detail on a 1.2x model = 1,229). Gemini 3.x charges 1120 tokens per image by default (280 low, 560 medium).
+
+OpenAI and Gemini bill hidden reasoning as output. OpenAI includes it in `completion_tokens`; Gemini reports it separately as `thoughtsTokenCount`, so the app adds the two.
 
 Gemini 2.5 Flash is deprecated and reroutes to 3.5 Flash-Lite; Gemini 2.5 Flash-Lite is restricted to existing users.
 

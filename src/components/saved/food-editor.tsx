@@ -60,7 +60,7 @@ export function FoodEditor({ start, onClose, onSaved }: { start: EditorStart; on
   };
 
   return (
-    <Dialog open onClose={onClose} title={start.title} wide>
+    <Dialog open onClose={onClose} title={start.title} wide holdsWork>
       <form onSubmit={save} className="space-y-3">
         {scanned && (
           <div className="flex gap-3">

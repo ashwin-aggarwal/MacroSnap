@@ -21,5 +21,6 @@ export async function lookupIdempotent(admin: Db, userId: string, key: string, f
 }
 
 export async function storeIdempotent(admin: Db, userId: string, key: string, fingerprint: string, status: number, body: Json): Promise<void> {
-  await admin.from("idempotency_records").upsert({ user_id: userId, key, request_hash: fingerprint, status_code: status, response: body as NonNullable<Json> }, { onConflict: "user_id,key" });
+  // The date is set again too, or a key reused after it expired would look expired forever.
+  await admin.from("idempotency_records").upsert({ user_id: userId, key, request_hash: fingerprint, status_code: status, response: body as NonNullable<Json>, created_at: new Date().toISOString() }, { onConflict: "user_id,key" });
 }

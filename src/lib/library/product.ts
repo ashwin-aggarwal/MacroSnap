@@ -63,6 +63,8 @@ export function labelRows(rows: { key: string; value: number; unit: string }[]):
   return out;
 }
 
+export const NO_WEIGHT = "No serving weight was found, so amounts in grams can't be used until you add one.";
+
 /** Arithmetic checks that catch most misread labels. */
 export function labelWarnings(n: NutrientMap, serving: Serving): string[] {
   const v = (k: NutrientKey) => n[k]?.value ?? null;
@@ -84,7 +86,7 @@ export function labelWarnings(n: NutrientMap, serving: Serving): string[] {
     if (a !== null && b !== null && a > b + 0.5) out.push(text);
   }
   if (serving.servingGrams !== null && p !== null && c !== null && f !== null && p + c + f > serving.servingGrams * 1.1 + 1) out.push("The nutrients weigh more than the serving. Check the serving size.");
-  if (serving.servingGrams === null && serving.servingMl === null) out.push("No serving weight was found, so amounts in grams can't be used until you add one.");
+  if (serving.servingGrams === null && serving.servingMl === null) out.push(NO_WEIGHT);
   return out;
 }
 

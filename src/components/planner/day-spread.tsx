@@ -20,6 +20,7 @@ function toPlannerMeal(m: MealListItem): PlannerMeal {
 
 /** Two facing pages: one day as a timeline, and when things were eaten across its week. */
 export function DaySpread({ ctx, date, days, meals, base, actions, children, below }: { ctx: UserContext; date: string; days: string[]; meals: MealListItem[]; base: string; actions?: ReactNode; children?: ReactNode; below?: ReactNode }) {
+  const { view } = ctx;
   const showCalories = ctx.prefs.show_calories;
   const isToday = date === ctx.today;
   const list = meals.filter((m) => m.localDate === date).sort((a, b) => a.eatenAt.localeCompare(b.eatenAt));
@@ -28,9 +29,8 @@ export function DaySpread({ ctx, date, days, meals, base, actions, children, bel
   const goal = referenceValueFor("calories", ctx.prefs.reference_system, ctx.customTargets)?.value ?? null;
   const left = showCalories && eaten !== null && goal !== null ? Math.round(goal - eaten) : 0;
 
-  return (
-    <div className="spread">
-      <section className="min-w-0 space-y-5" aria-label="Day">
+  const dayPage = (
+      <section key="day" className="min-w-0 space-y-5" aria-label="Day">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Heading level={1}>{relativeDayLabel(date, ctx.today)}</Heading>
@@ -47,17 +47,23 @@ export function DaySpread({ ctx, date, days, meals, base, actions, children, bel
             )}
           </nav>
         </header>
-        {list.length > 0 && <DayMacros totals={totals} showCalories={showCalories} referenceSystem={ctx.prefs.reference_system} customTargets={ctx.customTargets} />}
+        {list.length > 0 && view.macroBars === "on" && <DayMacros totals={totals} showCalories={showCalories} referenceSystem={ctx.prefs.reference_system} customTargets={ctx.customTargets} />}
         {actions}
         {children}
         {list.length === 0 && <Annotation>{isToday ? "Nothing logged yet today." : "Nothing logged this day, so its intake is unknown."}</Annotation>}
-        {(list.length > 0 || isToday) && <DayTimeline meals={list} showCalories={showCalories} now={isToday ? localTimeOf(new Date(), ctx.timeZone) : undefined} nowNote={left > 0 ? `${left.toLocaleString("en-US")} left` : undefined} />}
+        {(list.length > 0 || isToday) && <DayTimeline meals={list} showCalories={showCalories} showPhotos={view.photos === "on"} showIngredients={view.ingredients === "on"} showRunningTotal={view.runningTotal === "on"} now={isToday ? localTimeOf(new Date(), ctx.timeZone) : undefined} nowNote={left > 0 ? `${left.toLocaleString("en-US")} left` : undefined} />}
       </section>
-      <section className="min-w-0 space-y-5" aria-label="Week">
+  );
+  const weekPage = (view.weekChart === "on" || below) && (
+      <section key="week" className="min-w-0 space-y-5" aria-label="Week">
+        {view.weekChart === "on" && (
+          <>
         <Heading level={2}>{days.at(-1) === ctx.today ? "When I ate this week" : `When I ate, ${formatLocalDate(days[0], "short")} to ${formatLocalDate(days[6], "short")}`}</Heading>
-        <WeekGrid days={days} meals={meals.map(toPlannerMeal)} selected={date} today={ctx.today} showCalories={showCalories} base={base} />
+        <WeekGrid key={view.circles} initialMetric={view.circles} days={days} meals={meals.map(toPlannerMeal)} selected={date} today={ctx.today} showCalories={showCalories} base={base} />
+          </>
+        )}
         {below}
       </section>
-    </div>
   );
+  return <div className={weekPage ? "spread" : ""}>{view.pageOrder === "week_first" ? [weekPage, dayPage] : [dayPage, weekPage]}</div>;
 }

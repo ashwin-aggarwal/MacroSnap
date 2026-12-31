@@ -63,7 +63,7 @@ export default async function UsagePage() {
             </dd>
           </div>
           <div>
-            <dt className="caps">Summaries and questions</dt>
+            <dt className="caps">Summaries, questions and layout chat</dt>
             <dd className="tabular">
               {usage.month.summary} requests · {usd(usage.month.summaryCostUsd)}
             </dd>

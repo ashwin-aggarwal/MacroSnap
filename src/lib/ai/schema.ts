@@ -66,6 +66,20 @@ export const AiLabelSchema = z.object({
 });
 export type AiLabel = z.infer<typeof AiLabelSchema>;
 
+/** The most foods taken from one document, so one reading has a known top cost. */
+export const MAX_DOCUMENT_FOODS = 40;
+
+/** Foods copied from a menu, chart or PDF. Nothing here is estimated. */
+export const AiDocumentSchema = z.object({
+  readable: z.boolean().describe("False when the document lists no nutrition values"),
+  title: z.string().max(120).nullable().describe("Short title for the document, e.g. 'Campus dining nutrition guide'"),
+  foods: z
+    .array(AiLabelSchema.pick({ brand: true, serving_size_text: true, nutrients: true }).extend({ name: z.string().max(120).describe("Food name as printed") }))
+    .max(MAX_DOCUMENT_FOODS),
+  more_foods: z.boolean().describe("True when the document lists more foods than were returned"),
+});
+export type AiDocument = z.infer<typeof AiDocumentSchema>;
+
 export const AiCorrectionSchema = z.object({
   ingredients: z.array(AiIngredientSchema).max(25).describe("The full corrected ingredient list"),
   portion_multiplier: z.number().positive().max(10).describe("Whole-meal multiplier, 1 when unchanged, 0.5 for 'ate half'"),

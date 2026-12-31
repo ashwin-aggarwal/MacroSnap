@@ -1,4 +1,5 @@
 import { parseServingText } from "@/lib/library/amount";
+import { documentSource, type DocumentFood, type NutritionDocument } from "@/lib/documents/types";
 import type { FoodDraftData } from "@/lib/library/product";
 import type { FoodDataSource } from "@/lib/library/types";
 import { NUTRIENT_KEYS, type NutrientKey } from "@/lib/nutrients/registry";
@@ -88,6 +89,12 @@ export function draftOf(food: SavedFood): FoodDraft {
 /** From a scan or product lookup. Packaged foods are usually bought again, so they start as staples. */
 export function draftFromScan(d: FoodDraftData): FoodDraft {
   return blankDraft({ name: d.name, brand: d.brand ?? "", barcode: d.barcode ?? "", isStaple: true, servingLabel: d.servingLabel, servingGrams: str(d.servingGrams), servingMl: str(d.servingMl), nutrients: d.nutrients, dataSource: d.dataSource, sourceDetail: d.sourceDetail, photoId: d.photoId ?? null });
+}
+
+/** One line of a document, to correct before saving it. */
+export function draftFromDocument(doc: NutritionDocument, row: number): FoodDraft {
+  const f: DocumentFood = doc.foods[row];
+  return blankDraft({ name: f.name, brand: f.brand ?? "", servingLabel: f.servingLabel, servingGrams: str(f.servingGrams), servingMl: str(f.servingMl), nutrients: f.nutrients, dataSource: "document", sourceDetail: documentSource(doc, row) });
 }
 
 export function draftFromMeal(i: SavedFoodInput): FoodDraft {
