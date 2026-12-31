@@ -15,6 +15,7 @@ const LEVEL = { low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM, high: Thin
 export class GeminiProvider implements AiProvider {
   id = "gemini" as const;
   supportsImages = true;
+  supportsPdf = true;
   supportsJsonSchema = true;
   private client: GoogleGenAI;
 
@@ -36,6 +37,7 @@ export class GeminiProvider implements AiProvider {
             role: "user",
             parts: [
               ...(req.images ?? []).map((img) => ({ inlineData: { mimeType: img.mimeType, data: img.base64 } })),
+              ...(req.pdf ? [{ inlineData: { mimeType: "application/pdf", data: req.pdf.base64 } }] : []),
               { text: req.text },
             ],
           },

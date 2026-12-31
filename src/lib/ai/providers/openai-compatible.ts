@@ -24,6 +24,7 @@ export class OpenAICompatibleProvider implements AiProvider {
   model: string;
   supportsImages: boolean;
   supportsJsonSchema: boolean;
+  supportsPdf: boolean;
   private client: OpenAI;
   private label: string;
 
@@ -32,6 +33,8 @@ export class OpenAICompatibleProvider implements AiProvider {
     this.model = opts.model;
     this.supportsImages = opts.supportsImages;
     this.supportsJsonSchema = opts.supportsJsonSchema;
+    // OpenAI itself takes PDFs. Compatible services mostly do not.
+    this.supportsPdf = opts.id === "openai";
     this.label = opts.label;
     this.client = new OpenAI({ apiKey: opts.apiKey, baseURL: opts.baseURL, maxRetries: 2 });
   }
@@ -45,6 +48,7 @@ export class OpenAICompatibleProvider implements AiProvider {
     if (req.images?.length && !this.supportsImages) {
       throw new AiProviderError(`${this.label} is configured without image support.`, "unsupported");
     }
+    if (req.pdf && !this.supportsPdf) throw new AiProviderError(`${this.label} can't open PDFs.`, "unsupported");
     const start = Date.now();
     const jsonSchema = z.toJSONSchema(req.schema, { target: "draft-07" }) as Record<string, unknown>;
     const content: OpenAI.Chat.Completions.ChatCompletionContentPart[] = [
@@ -54,6 +58,7 @@ export class OpenAICompatibleProvider implements AiProvider {
           image_url: { url: `data:${img.mimeType};base64,${img.base64}`, detail: this.id === "openai" ? "high" : "low" },
         }),
       ),
+      ...(req.pdf ? [{ type: "file", file: { filename: "document.pdf", file_data: `data:application/pdf;base64,${req.pdf.base64}` } } satisfies OpenAI.Chat.Completions.ChatCompletionContentPart.File] : []),
       { type: "text", text: req.text + (this.supportsJsonSchema ? "" : `\n\nRespond with JSON matching this schema:\n${JSON.stringify(jsonSchema)}`) },
     ];
     try {

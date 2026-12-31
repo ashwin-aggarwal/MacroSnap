@@ -1,6 +1,7 @@
 import "server-only";
 import { NUTRIENT_LIST, type NutrientKey } from "@/lib/nutrients/registry";
 import { getMeal, listMeals } from "@/lib/meals/service";
+import type { NutritionDocument } from "@/lib/documents/types";
 import type { Meal } from "@/lib/meals/types";
 import type { SavedFood } from "@/lib/saved-foods/service";
 import type { Db } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ export async function loadMealsForExport(db: Db, userId: string, start: string, 
   return out;
 }
 
-export function toJsonExport(meals: Meal[], meta: { exportedAt: string; range: { start: string; end: string }; timeZone: string }, savedFoods: SavedFood[] = []) {
+export function toJsonExport(meals: Meal[], meta: { exportedAt: string; range: { start: string; end: string }; timeZone: string }, savedFoods: SavedFood[] = [], documents: NutritionDocument[] = []) {
   return {
     app: "MacroSnap",
     exportedAt: meta.exportedAt,
@@ -20,6 +21,7 @@ export function toJsonExport(meals: Meal[], meta: { exportedAt: string; range: {
     range: meta.range,
     nutrients: NUTRIENT_LIST.map((n) => ({ key: n.key, name: n.name, unit: n.unitNote ? `${n.unit} ${n.unitNote}` : n.unit })),
     savedFoods: savedFoods,
+    documents,
     meals: meals.map((m) => ({
       id: m.id,
       eatenAt: m.eatenAt,

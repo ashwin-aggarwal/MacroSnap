@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AiProvider, ProviderResponse, StructuredRequest, TextRequest } from "../types";
-import { AiMealEstimateSchema, AiCorrectionSchema, type AiLabel } from "../schema";
+import { AiMealEstimateSchema, AiCorrectionSchema, type AiDocument, type AiLabel } from "../schema";
 
 /**
  * Deterministic mock provider for development, demos and automated tests.
@@ -117,6 +117,7 @@ export class MockProvider implements AiProvider {
   id = "mock" as const;
   model = "mock-vision-1";
   supportsImages = true;
+  supportsPdf = true;
   supportsJsonSchema = true;
 
   async structured<T>(req: StructuredRequest<T>): Promise<ProviderResponse<T>> {
@@ -163,6 +164,8 @@ export class MockProvider implements AiProvider {
           { key: "iron", value: 8, unit: "mg" },
         ],
       } satisfies AiLabel;
+    } else if (req.schemaName === "food_document") {
+      data = MOCK_DOCUMENT;
     } else {
       data = pickMeal(req.text);
     }
@@ -191,6 +194,18 @@ export class MockProvider implements AiProvider {
     return { ok: true, message: "Mock provider: deterministic sample results, no API calls." };
   }
 }
+
+const MOCK_DOCUMENT: AiDocument = {
+  readable: true,
+  title: "Mock Cafe menu",
+  more_foods: false,
+  foods: [
+    { name: "Turkey club sandwich", brand: "Mock Cafe", serving_size_text: "1 sandwich (250g)", nutrients: [{ key: "calories", value: 520, unit: "kcal" }, { key: "protein", value: 35, unit: "g" }, { key: "carbs", value: 50, unit: "g" }, { key: "fat", value: 20, unit: "g" }, { key: "sodium", value: 1100, unit: "mg" }] },
+    { name: "Tomato soup", brand: "Mock Cafe", serving_size_text: "1 bowl (300g)", nutrients: [{ key: "calories", value: 180, unit: "kcal" }, { key: "protein", value: 4, unit: "g" }, { key: "carbs", value: 24, unit: "g" }, { key: "fat", value: 8, unit: "g" }] },
+    // Numbers that do not add up, so the warning can be seen and tested.
+    { name: "Blueberry muffin", brand: "Mock Cafe", serving_size_text: "1 muffin (110g)", nutrients: [{ key: "calories", value: 90, unit: "kcal" }, { key: "protein", value: 6, unit: "g" }, { key: "carbs", value: 55, unit: "g" }, { key: "fat", value: 16, unit: "g" }] },
+  ],
+};
 
 /** Understands a few sample phrases, so the layout chat can be tried and tested without a key. */
 function mockPlan(text: string) {

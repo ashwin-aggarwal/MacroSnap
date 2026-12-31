@@ -365,6 +365,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"nutrition_documents": {
+                  Row: {
+                    "body": string | null,"created_at": string,"file_paths": (string)[],"foods": NonNullable<Json>,"has_more": boolean,"id": string,"kind": string,"notes": string | null,"title": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string | null,"created_at"?: string,"file_paths"?: (string)[],"foods"?: NonNullable<Json>,"has_more"?: boolean,"id"?: string,"kind": string,"notes"?: string | null,"title": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string | null,"created_at"?: string,"file_paths"?: (string)[],"foods"?: NonNullable<Json>,"has_more"?: boolean,"id"?: string,"kind"?: string,"notes"?: string | null,"title"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "nutrition_documents_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"data_revision": number,"display_name": string | null,"id": string,"onboarding_completed": boolean,"timezone": string,"updated_at": string

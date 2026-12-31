@@ -1,6 +1,6 @@
 import type { NutrientMap } from "@/lib/nutrition/types";
 
-export type FoodDataSource = "label" | "barcode" | "usda" | "recipe" | "meal" | "manual";
+export type FoodDataSource = "label" | "barcode" | "usda" | "recipe" | "meal" | "manual" | "document";
 
 export const DATA_SOURCE_LABEL: Record<FoodDataSource, string> = {
   label: "nutrition label",
@@ -9,6 +9,7 @@ export const DATA_SOURCE_LABEL: Record<FoodDataSource, string> = {
   recipe: "your recipe",
   meal: "a logged meal",
   manual: "typed in",
+  document: "a saved document",
 };
 
 /** What one serving is. Any part may be unknown; conversions only use what is known. */

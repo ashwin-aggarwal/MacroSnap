@@ -6,6 +6,7 @@ import { AiProviderError, type AiProvider, type ProviderResponse, type Structure
 export class AnthropicProvider implements AiProvider {
   id = "anthropic" as const;
   supportsImages = true;
+  supportsPdf = true;
   supportsJsonSchema = true;
   private client: Anthropic;
 
@@ -23,6 +24,7 @@ export class AnthropicProvider implements AiProvider {
         ...(req.images ?? []).map(
           (img): Anthropic.ImageBlockParam => ({ type: "image", source: { type: "base64", media_type: img.mimeType, data: img.base64 } }),
         ),
+        ...(req.pdf ? [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: req.pdf.base64 } } satisfies Anthropic.DocumentBlockParam] : []),
         { type: "text", text: req.text },
       ];
       const response = await this.client.messages.parse(

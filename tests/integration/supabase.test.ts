@@ -12,6 +12,9 @@ import { getSummary } from "@/lib/summaries/service";
 import { lookupUsda } from "@/lib/food-db/usda";
 import { lookupBarcode } from "@/lib/library/barcode";
 import { createSavedFood, deleteSavedFood, getSavedFood, listVersions, logSavedFood, setSavedFoodFlags, touchSavedFoods, updateSavedFood, type SavedFoodInput } from "@/lib/saved-foods/service";
+import { addDocument, deleteDocument, documentFiles, listDocuments, saveDocumentFoods, updateDocument } from "@/lib/documents/service";
+import { MockProvider } from "@/lib/ai/providers/mock";
+import type { UserContext } from "@/lib/user/context";
 import { chooseKey, deleteKey, listKeys, ownProvider, saveKey, visionProviderFor } from "@/lib/ai/credentials";
 import { rateLimit } from "@/lib/http/ratelimit";
 import type { Database } from "@/lib/supabase/database.types";
@@ -208,6 +211,38 @@ describe.skipIf(!service)("local Supabase integration", () => {
     for (const table of ["idempotency_records", "rate_limits"] as const) expect((await tester.from(table).select("*").limit(1)).error?.code).toBe("42501");
     expect((await tester.from("nutrients").select("key").limit(1)).data).toHaveLength(1);
     expect((await tester.from("inference_records").delete().eq("user_id", testerId)).error?.code).toBe("42501");
+  });
+
+  it("keeps documents private, saves only the chosen foods, and leaves them when the document goes", async () => {
+    const ctx = { db: tester, admin, userId: testerId, timeZone: "America/New_York", prefs: { ai_provider: null } } as unknown as UserContext;
+    vi.stubEnv("AI_PROVIDER", "mock");
+    const photo = await sharp({ create: { width: 400, height: 400, channels: 3, background: "#fff" } }).jpeg().toBuffer();
+    const doc = await addDocument(ctx, { photos: [photo] }, "itest menu");
+    vi.unstubAllEnvs();
+    expect(doc).toMatchObject({ title: "itest menu", kind: "photos", fileCount: 1 });
+    try {
+      expect(new MockProvider().supportsPdf).toBe(true);
+      expect((await other.from("nutrition_documents").select("id").eq("id", doc.id)).data).toEqual([]);
+      expect((await client(anon).from("nutrition_documents").select("id").limit(1)).error?.code).toBe("42501");
+      expect((await other.from("nutrition_documents").insert({ user_id: testerId, title: "x", kind: "text" })).error?.code).toBe("42501");
+      await expect(documentFiles(other, otherId, doc.id)).rejects.toMatchObject({ status: 404 });
+      await expect(saveDocumentFoods(other, otherId, doc.id, [0])).rejects.toMatchObject({ status: 404 });
+      await expect(deleteDocument(other, otherId, doc.id)).rejects.toMatchObject({ status: 404 });
+      const [url] = await documentFiles(tester, testerId, doc.id);
+      expect((await fetch(url)).headers.get("content-type")).toBe("image/jpeg");
+      expect((await updateDocument(tester, testerId, doc.id, { notes: "Tuesdays" })).notes).toBe("Tuesdays");
+
+      const saved = await saveDocumentFoods(tester, testerId, doc.id, [0, 2, 99]);
+      expect(saved.map((f) => [f.name, f.verified, f.dataSource])).toEqual([["Turkey club sandwich", true, "document"], ["Blueberry muffin", false, "document"]]);
+      expect(await saveDocumentFoods(tester, testerId, doc.id, [0])).toEqual([]);
+      await deleteDocument(tester, testerId, doc.id);
+      expect((await listDocuments(tester, testerId)).some((d) => d.id === doc.id)).toBe(false);
+      expect((await fetch(url)).ok).toBe(false);
+      expect(await getSavedFood(tester, testerId, saved[0].id)).not.toBeNull();
+    } finally {
+      await admin.from("saved_foods").delete().eq("user_id", testerId).eq("data_source", "document");
+      await admin.from("nutrition_documents").delete().eq("id", doc.id);
+    }
   });
 
   describe("food library", () => {
