@@ -1,6 +1,6 @@
 # Log a meal with one tap on iPhone
 
-This builds a button for your iPhone: tap it, take a photo, and the meal is saved in MacroSnap. You set it up once, in about 10 minutes.
+This puts a button on your iPhone: tap it, take a photo, and the meal is saved in MacroSnap. You set it up once.
 
 You need your own MacroSnap already online ([setup guide](SETUP.md)) and Apple's free **Shortcuts** app.
 
@@ -12,13 +12,22 @@ The token is a private password that lets the Shortcut add meals for you.
 
 1. On your iPhone, open MacroSnap and sign in.
 2. Go to **Settings**, then **iPhone Shortcut**.
-3. Tap **Create token**, then **Copy header value**.
-4. Paste it into a new note in the Notes app. It looks like `Bearer msk_...`. **MacroSnap shows it only once.**
+3. Tap **Create token**, then **Copy token**.
+4. Paste it into a new note in the Notes app. It starts with `msk_`. **MacroSnap shows it only once.**
 5. Back in MacroSnap, tap **Copy address** and paste that into the same note. It ends in `/api/shortcut/log`.
 
 Delete the note when everything works.
 
-## Part 2: Build the Shortcut
+## Part 2: Install the Shortcut
+
+1. On the same MacroSnap page, tap **Get the Shortcut**.
+2. Open the downloaded file (in Safari, tap the download arrow near the address bar, or look in **Files**, **Downloads**).
+3. Add the Shortcut. When it asks, paste your **address**, then your **token**.
+
+Now skip to [Part 3](#part-3-test-it). If you would rather build it yourself, or the download doesn't work, open the steps below.
+
+<details>
+<summary><strong>Build it by hand instead (about 10 minutes)</strong></summary>
 
 Open **Shortcuts** and tap **+**. You will add five actions, in this order. For each one, search for its name and tap it.
 
@@ -51,7 +60,7 @@ This is the step where most mistakes happen, so take it slowly.
 
 | Left box | Right box |
 |---|---|
-| `Authorization` | `Bearer msk_...` (paste it from your note) |
+| `Authorization` | Your token from the note, starting with `msk_` |
 
 The left box holds only that one word: no colon, no space after it, and not the token.
 
@@ -74,6 +83,8 @@ It should show **Dictionary Value**. On older iPhones this action is called **Sh
 ### Last: name it
 
 Tap the name at the top, choose **Rename**, and call it something like "Log meal". Tap **Done**.
+
+</details>
 
 ## Part 3: Test it
 
@@ -106,10 +117,10 @@ Shortcut meals save straight away, without the checking step. Fix anything that 
 |---|---|
 | The network connection was lost | Look at the **left** header box. It must be exactly `Authorization`, with no colon, space or token. |
 | Problem: No token arrived | The header row is missing, or its right box is empty. |
-| Problem: Invalid or revoked token | Create a new token in MacroSnap and paste its header value into the right box. |
+| Problem: Invalid or revoked token | Create a new token in MacroSnap and put it in the Shortcut: in the **Token** box, or in the right header box if you built it by hand. |
 | Problem: Send a photo, a note, or both | The form is empty. Check that the field type is **File** and its value is **Resized Image**. |
 | Nothing, or a blank box | Check that the key is exactly `message`, Method is **POST**, and the photo is resized to 1600. |
-| Could not connect | Check the address. It starts with `https://` and ends with `/api/shortcut/log`. |
+| Could not connect | Check the address in the Shortcut. It starts with `https://` and ends with `/api/shortcut/log`. |
 | It never asks for the camera or the connection | You may have tapped Don't Allow before. Open the Shortcut's details and look for **Privacy**. |
 | A message about your AI key or credit | Open MacroSnap **Settings** and check your AI key and spending limit. |
 

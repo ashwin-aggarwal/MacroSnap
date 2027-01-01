@@ -28,6 +28,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Saved under a friendly name: iOS uses it as the Shortcut's name.
+        source: "/log-meal.shortcut",
+        headers: [
+          { key: "Content-Type", value: "application/octet-stream" },
+          { key: "Content-Disposition", value: 'attachment; filename="Log meal.shortcut"' },
+        ],
+      },
+      {
         source: "/sw.js",
         headers: [
           { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
