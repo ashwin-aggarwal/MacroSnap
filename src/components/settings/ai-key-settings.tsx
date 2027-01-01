@@ -79,7 +79,7 @@ export function AiKeySettings({ keys, active, serverName, serverIsMock, monthlyL
               <span className="whitespace-nowrap text-ink-3 tabular">about {fmtSmallUsd(photoCostUsd(open, m.id))} a photo</span>
             </label>
           ))}
-          <p className="mt-1 text-ink-3">This model reads photos of meals and menus. Typed meals, corrections, labels, PDFs, online lookups and the layout chat always use {company.models[0].name}, the cheapest one.</p>
+          <p className="mt-1 text-ink-3">This model reads photos of meals, labels and menus. Typed meals, corrections, PDFs, online lookups and the layout chat always use {company.models[0].name}, the cheapest one.</p>
         </fieldset>
 
         <div>

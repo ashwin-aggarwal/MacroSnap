@@ -19,7 +19,7 @@ interface Scan {
 type Step = { at: "menu" } | { at: "barcode" } | { at: "search" } | { at: "busy"; label: string } | { at: "exists"; scan: Scan; food: SavedFood } | { at: "edit"; start: EditorStart };
 
 /** Every way to add a food to the library, easiest first. */
-export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void; onSaved: (food: SavedFood) => void; onDocument?: () => void }) {
+export function AddFood({ onClose, onSaved, onDocument, labelPhotos }: { onClose: () => void; onSaved: (food: SavedFood) => void; onDocument?: () => void; /** Label photos already taken: read them straight away. */ labelPhotos?: File[] }) {
   const [step, setStep] = useState<Step>({ at: "menu" });
   const [error, setError] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -57,6 +57,13 @@ export function AddFood({ onClose, onSaved, onDocument }: { onClose: () => void;
       setPhotoUrl(url);
       await settle(await api<Scan>("/api/saved-foods/scan", { method: "POST", body: form }), url);
     });
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!labelPhotos?.length || started.current) return;
+    started.current = true;
+    void scanLabel(labelPhotos);
+  });
 
   const lookUp = (code: string) =>
     attempt("Looking up the product…", { at: "barcode" }, async () => {
@@ -159,7 +166,7 @@ function BarcodeStep({ onPhoto, onCode, onBack }: { onPhoto: (f: File) => void; 
         Or type the number under it
         <Input inputMode="numeric" autoComplete="off" maxLength={14} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
       </Label>
-      <p className="font-sans text-xs text-ink-3">The barcode is read on this device. Only its number is sent to Open Food Facts, a free public product list.</p>
+      <p className="font-sans text-xs text-ink-3">The barcode is read on this device. Only its number is sent to <a className="underline" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, a free product list made by volunteers (data under the <a className="underline" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL</a>).</p>
       <div className="flex justify-between gap-2">
         <Button onClick={onBack}>Back</Button>
         <Button type="submit" disabled={code.length < 8}>

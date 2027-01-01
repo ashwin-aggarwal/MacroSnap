@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Annotation, Button, Chip, EmptyState, Heading, Input, Sheet } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
@@ -38,6 +38,8 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
   const router = useRouter();
   const { toast } = useToast();
   const [adding, setAdding] = useState<"food" | "document" | null>(startAdding ? "food" : null);
+  const [labelPhotos, setLabelPhotos] = useState<File[]>([]);
+  const labelInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<EditorStart | null>(() => (fromMeal ? { id: null, draft: draftFromMeal(fromMeal), title: "Save to your foods" } : null));
   const [deleting, setDeleting] = useState<{ what: "food" | "document"; id: string; name: string } | null>(null);
   const [historyId, setHistoryId] = useState<string | null>(null);
@@ -60,6 +62,7 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
 
   const done = (food: SavedFood) => {
     setAdding(null);
+    setLabelPhotos([]);
     setEditing(null);
     // From a document, stay in it: there may be more to pick.
     if (!opened) {
@@ -74,6 +77,7 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
   };
   const close = () => {
     setAdding(null);
+    setLabelPhotos([]);
     setEditing(null);
     if (fromMeal || startAdding) router.replace("/saved");
   };
@@ -110,9 +114,21 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
           <Heading level={1}>Saved</Heading>
           <Annotation className="mt-2">Add a food once; its real numbers are used every time after that. Logging from here never uses AI.</Annotation>
         </div>
-        <Button variant="primary" data-testid="saved-new" onClick={() => setAdding("food")}>
-          Add
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <input ref={labelInput} type="file" accept="image/*,.heic,.heif" multiple className="sr-only" tabIndex={-1} aria-label="Photos of a nutrition label to save" data-testid="saved-label-input" onChange={(e) => {
+            const files = Array.from(e.currentTarget.files ?? []);
+            e.currentTarget.value = "";
+            if (!files.length) return;
+            setLabelPhotos(files);
+            setAdding("food");
+          }} />
+          <Button variant="primary" className="min-h-11" onClick={() => labelInput.current?.click()}>
+            Save a label
+          </Button>
+          <Button className="min-h-11" data-testid="saved-new" onClick={() => setAdding("food")}>
+            Add another way
+          </Button>
+        </div>
       </header>
 
       <div role="group" aria-label="Section" className="flex flex-wrap gap-2 border-b border-line pb-3">
@@ -158,7 +174,7 @@ export function SavedClient({ foods, documents, showCalories, fromMeal, startAdd
             ))}
       </div>
 
-      {adding === "food" && <AddFood onClose={close} onSaved={done} onDocument={() => setAdding("document")} />}
+      {adding === "food" && <AddFood labelPhotos={labelPhotos} onClose={close} onSaved={done} onDocument={() => setAdding("document")} />}
       {adding === "document" && (
         <AddDocument
           onClose={close}

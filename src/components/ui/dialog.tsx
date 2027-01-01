@@ -29,7 +29,7 @@ export function Dialog({ open, onClose, title, children, wide = false, holdsWork
       onClick={(e) => {
         if (e.target === ref.current && !holdsWork) onClose();
       }}
-      className={`sheet m-auto w-[calc(100vw-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} p-0 text-ink backdrop:bg-ink/40`}
+      className={`sheet m-auto w-[calc(100vw-2rem)] ${wide ? "max-w-3xl" : "max-w-lg"} scroll-pb-24 p-0 text-ink backdrop:bg-ink/40`}
     >
       <div className="p-4 sm:p-5">
         <div className="mb-3 flex items-start justify-between gap-4">

@@ -58,4 +58,4 @@ Compared with the original MacroSnap request.
 ## Known risks
 
 - `npm audit` reports 3 issues (2 critical, 1 moderate), all in the test runner. It is not part of the published app.
-- `.env.example` is ignored by Git with the other env files, so it will not be in the repository. `docs/DEPLOYMENT.md` lists every setting.
+- `env.example` lists every setting; copy it to `.env.local`.

@@ -49,7 +49,7 @@ async function main() {
 
   // 1. Prerequisites
   const nodeMajor = Number(process.versions.node.split(".")[0]);
-  report("Node.js", nodeMajor >= 20 ? "ok" : "fail", `v${process.versions.node}${nodeMajor >= 20 ? "" : " (need 20+)"}`);
+  report("Node.js", nodeMajor >= 22 ? "ok" : "fail", `v${process.versions.node}${nodeMajor >= 22 ? "" : " (need 22+)"}`);
   report("node_modules", existsSync(`${root}/node_modules/next`) ? "ok" : "fail", existsSync(`${root}/node_modules/next`) ? "installed" : "run npm install");
   const docker = has("docker") && run("docker info", { quiet: true }).ok;
   report("Docker", docker ? "ok" : "fail", docker ? "running" : "not running (needed for the local Supabase stack)");
