@@ -3,7 +3,7 @@ import { errorResponse, HttpError } from "@/lib/http/errors";
 import { lookupIdempotent, requestFingerprint, storeIdempotent } from "@/lib/http/idempotency";
 import { rateLimit } from "@/lib/http/ratelimit";
 import { logMeal } from "@/lib/meals/log";
-import { readShortcutInput } from "@/lib/shortcuts/parse";
+import { readShortcutInput, readShortcutToken } from "@/lib/shortcuts/parse";
 import { resolveToken } from "@/lib/shortcuts/tokens";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { contextForUserId } from "@/lib/user/context";
@@ -25,10 +25,10 @@ export async function POST(req: NextRequest) {
     const rl = await rateLimit(admin, `shortcut:${ip}`, 30, 60);
     if (!rl.ok) throw new HttpError(429, "Too many requests", "rate_limited");
 
-    const auth = req.headers.get("authorization") ?? "";
-    const token = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : null;
+    const token = readShortcutToken(req.headers.get("authorization"));
+    if (!token) throw new HttpError(401, "No token arrived. Check the Authorization row under Headers", "unauthenticated");
     const cred = await resolveToken(admin, token);
-    if (!cred) throw new HttpError(401, "Invalid or revoked token", "unauthenticated");
+    if (!cred) throw new HttpError(401, "Invalid or revoked token. Create a new one in MacroSnap Settings", "unauthenticated");
     if (!cred.scopes.includes("meals:write")) throw new HttpError(403, "Token cannot log meals", "forbidden");
     const ctx = await contextForUserId(admin, cred.userId);
 
@@ -62,6 +62,9 @@ export async function POST(req: NextRequest) {
     if (idemKey) await storeIdempotent(admin, ctx.userId, idemKey, fingerprint, 201, body as unknown as Json);
     return NextResponse.json(body, { status: 201 });
   } catch (err) {
-    return errorResponse(err);
+    // Shortcuts show `message`, so failures carry one too instead of showing nothing.
+    const res = errorResponse(err);
+    const body = (await res.json()) as { error: string };
+    return NextResponse.json({ ...body, message: `Problem: ${body.error}` }, { status: res.status });
   }
 }

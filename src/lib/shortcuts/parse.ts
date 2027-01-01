@@ -83,3 +83,8 @@ export async function readShortcutInput(req: Request): Promise<ShortcutInput> {
   const note = (NOTE_KEYS.map((k) => notes.get(k)).find(Boolean) ?? "").trim().slice(0, 1000);
   return { photos, note, received: `${type || "no content type"} with ${seen.slice(0, 8).join(", ") || "nothing in it"}` };
 }
+
+/** Token from the Authorization header. The word "Bearer" is easy to miss when building a Shortcut by hand, so it is optional. */
+export function readShortcutToken(header: string | null): string | null {
+  return (header ?? "").trim().replace(/^bearer\b[\s:]*/i, "").trim() || null;
+}

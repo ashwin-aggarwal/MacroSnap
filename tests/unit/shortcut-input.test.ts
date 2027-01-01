@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readShortcutInput } from "@/lib/shortcuts/parse";
+import { readShortcutInput, readShortcutToken } from "@/lib/shortcuts/parse";
 
 // Only the signature matters here; image validation happens later.
 const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]);
@@ -42,5 +42,12 @@ describe("shortcut input", () => {
     expect(out.photos).toEqual([]);
     expect(out.received).toBe("multipart/form-data with image (text, 8 characters)");
     expect(out.received).not.toContain("IMG_0001");
+  });
+});
+
+describe("readShortcutToken", () => {
+  it("accepts the token with or without the word Bearer", () => {
+    for (const h of ["Bearer msk_abc", "bearer  msk_abc ", "Bearer: msk_abc", "msk_abc"]) expect(readShortcutToken(h)).toBe("msk_abc");
+    for (const h of [null, "", "Bearer", "Bearer "]) expect(readShortcutToken(h)).toBeNull();
   });
 });
