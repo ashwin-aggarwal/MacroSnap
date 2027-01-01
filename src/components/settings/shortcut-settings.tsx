@@ -163,7 +163,7 @@ export function ShortcutSettings({ appUrl, serverReady }: { appUrl: string | nul
       </Dialog>
 
       <div>
-        <h3 className="font-hand text-lg font-semibold">Build the Shortcut</h3>
+        <h3 className="font-hand text-lg font-semibold">Install the Shortcut</h3>
         {!appUrl && (
           <p className="text-xs text-rust-ink">
             <code>NEXT_PUBLIC_APP_URL</code> is not set, so replace YOUR-APP-ADDRESS with the address you use to open MacroSnap.
@@ -171,7 +171,7 @@ export function ShortcutSettings({ appUrl, serverReady }: { appUrl: string | nul
         )}
         {appUrl && /\/\/(localhost|127\.0\.0\.1)/.test(appUrl) && <p className="text-xs text-rust-ink">This address points at the server&apos;s own computer. An iPhone needs the deployed HTTPS address.</p>}
         <p className="mt-1">
-          Do this on your iPhone. It takes about 10 minutes, once. Stuck? The{" "}
+          Do this on your iPhone. You only do it once. Stuck? The{" "}
           <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="underline">
             full guide
           </a>{" "}
@@ -179,48 +179,71 @@ export function ShortcutSettings({ appUrl, serverReady }: { appUrl: string | nul
         </p>
         <ol className="mt-2 list-decimal space-y-3 pl-5">
           <li>
-            Tap <strong>Create token</strong> above, then <strong>Copy header value</strong>. Paste it into a note for now, because it is shown only once. Delete the note when you finish.
+            Tap <strong>Create token</strong> above, then <strong>Copy token</strong>. Paste it into a note for now, because it is shown only once. Delete the note when you finish.
           </li>
           <li>
-            Open the <strong>Shortcuts</strong> app and tap <strong>+</strong>.
-          </li>
-          <li>
-            Search for and add <strong>Take Photo</strong>.
-          </li>
-          <li>
-            Add <strong>Resize Image</strong>. Set it to <strong>Longest Edge</strong> and <strong>1600</strong>. Full-size photos can be too big to send.
-          </li>
-          <li>
-            Add <strong>Get Contents of URL</strong>. Clear the URL box if something is already in it, then paste this address:
+            Copy this address into the same note:
             <code className="mt-1 block select-all break-all border border-line bg-paper-2 p-2 font-mono text-xs">{endpoint}</code>
             <Button size="sm" className="mt-1" onClick={() => void copy(endpoint)}>
               Copy address
             </Button>
           </li>
           <li>
-            Open that action&apos;s extra options (the small arrow, or <strong>Show More</strong>) and set:
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              <li>
-                <strong>Method:</strong> POST
-              </li>
-              <li>
-                <strong>Headers:</strong> add one row. Left box: <code>Authorization</code>, with no colon or space. Right box: paste the header value from step 1.
-              </li>
-              <li>
-                <strong>Request Body:</strong> Form. Add a field of type <strong>File</strong>. Left box: <code>photo</code>. Right box: choose <strong>Resized Image</strong>.
-              </li>
-            </ul>
+            Download the Shortcut, then open the file and add it. Paste your address and token when it asks.
+            <br />
+            <a href="/log-meal.shortcut" download="Log meal.shortcut" className="btn btn-primary mt-1">
+              Get the Shortcut
+            </a>
           </li>
           <li>
-            Add <strong>Get Dictionary Value</strong> and type <code>message</code> as the key.
-          </li>
-          <li>
-            Add <strong>Show Content</strong> (<strong>Show Result</strong> on older iPhones).
-          </li>
-          <li>
-            Tap play to test it, and allow the camera and the connection. After a few seconds you should see “Saved:” and your meal. If you see “Problem:”, it says what to fix.
+            Run it and take a photo of some food. Allow the camera and the connection. After a few seconds you should see “Saved:” and your meal. If you see “Problem:”, it says what to fix.
           </li>
         </ol>
+        <p className="mt-2">Your token is stored inside the Shortcut, so do not share your copy. Others can download their own.</p>
+
+        <details className="mt-3">
+          <summary className="cursor-pointer font-medium">Or build it by hand</summary>
+          <ol className="mt-2 list-decimal space-y-3 pl-5">
+            <li>
+              Tap <strong>Create token</strong> above, then <strong>Copy header value</strong>. Paste it into a note for now, because it is shown only once. Delete the note when you finish.
+            </li>
+            <li>
+              Open the <strong>Shortcuts</strong> app and tap <strong>+</strong>.
+            </li>
+            <li>
+              Search for and add <strong>Take Photo</strong>.
+            </li>
+            <li>
+              Add <strong>Resize Image</strong>. Set it to <strong>Longest Edge</strong> and <strong>1600</strong>. Full-size photos can be too big to send.
+            </li>
+            <li>
+              Add <strong>Get Contents of URL</strong>. Clear the URL box if something is already in it, then paste the address from above.
+            </li>
+            <li>
+              Open that action&apos;s extra options (the small arrow, or <strong>Show More</strong>) and set:
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                <li>
+                  <strong>Method:</strong> POST
+                </li>
+                <li>
+                  <strong>Headers:</strong> add one row. Left box: <code>Authorization</code>, with no colon or space. Right box: paste the header value from step 1.
+                </li>
+                <li>
+                  <strong>Request Body:</strong> Form. Add a field of type <strong>File</strong>. Left box: <code>photo</code>. Right box: choose <strong>Resized Image</strong>.
+                </li>
+              </ul>
+            </li>
+            <li>
+              Add <strong>Get Dictionary Value</strong> and type <code>message</code> as the key.
+            </li>
+            <li>
+              Add <strong>Show Content</strong> (<strong>Show Result</strong> on older iPhones).
+            </li>
+            <li>
+              Tap play to test it, and allow the camera and the connection. After a few seconds you should see “Saved:” and your meal. If you see “Problem:”, it says what to fix.
+            </li>
+          </ol>
+        </details>
         <h4 className="mt-3 font-medium">If it says “The network connection was lost”</h4>
         <p>Check the left Headers box first. A colon, a space or the token in that box stops the request before it reaches MacroSnap.</p>
         <h4 className="mt-3 font-medium">Optional: add a note, or skip the photo</h4>

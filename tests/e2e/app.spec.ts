@@ -112,6 +112,13 @@ test("API rejects unauthenticated access", async ({ request }) => {
   expect(((await sc.json()) as { message: string }).message).toContain("No token arrived");
 });
 
+test("the ready-made Shortcut downloads without signing in", async ({ request }) => {
+  const res = await request.get("/log-meal.shortcut", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-disposition"]).toContain("Log meal.shortcut");
+  expect((await res.body()).equals(readFileSync(join(__dirname, "../../public/log-meal.shortcut")))).toBe(true);
+});
+
 test("shortcut token logs a meal", async ({ page, request }) => {
   await login(page);
   const created = await page.request.post("/api/shortcut/tokens", { data: { name: "e2e" } });
