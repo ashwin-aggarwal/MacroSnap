@@ -14,6 +14,8 @@ interface Credential {
   created_at: string;
 }
 
+const GUIDE_URL = "https://github.com/ashwin-aggarwal/MacroSnap/blob/main/docs/IPHONE-SHORTCUT.md";
+
 const fetchTokens = () => api<{ tokens: Credential[] }>("/api/shortcut/tokens").then((r) => r.tokens);
 
 export function ShortcutSettings({ appUrl, serverReady }: { appUrl: string | null; serverReady: boolean }) {
@@ -168,32 +170,62 @@ export function ShortcutSettings({ appUrl, serverReady }: { appUrl: string | nul
           </p>
         )}
         {appUrl && /\/\/(localhost|127\.0\.0\.1)/.test(appUrl) && <p className="text-xs text-rust-ink">This address points at the server&apos;s own computer. An iPhone needs the deployed HTTPS address.</p>}
-        <p className="mt-1">Request address:</p>
-        <code className="block select-all break-all border border-line bg-paper-2 p-2 font-mono text-xs">{endpoint}</code>
-        <ol className="mt-2 list-decimal space-y-2 pl-5">
-          <li>Open the Shortcuts app and tap + to make a new shortcut.</li>
+        <p className="mt-1">
+          Do this on your iPhone. It takes about 10 minutes, once. Stuck? The{" "}
+          <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="underline">
+            full guide
+          </a>{" "}
+          has more detail and a fix for each error.
+        </p>
+        <ol className="mt-2 list-decimal space-y-3 pl-5">
           <li>
-            Add <strong>Take Photo</strong> (or <strong>Select Photos</strong> to use your library).
+            Tap <strong>Create token</strong> above, then <strong>Copy header value</strong>. Paste it into a note for now, because it is shown only once. Delete the note when you finish.
           </li>
           <li>
-            Recommended: add <strong>Resize Image</strong> with the longest edge at 1600, and use the resized image below. Some hosts reject uploads over about 4.5 MB.
+            Open the <strong>Shortcuts</strong> app and tap <strong>+</strong>.
           </li>
           <li>
-            Optional: add <strong>Ask for Input</strong>, type Text, prompt “Anything to add?”.
+            Search for and add <strong>Take Photo</strong>.
           </li>
           <li>
-            Add <strong>Get Contents of URL</strong> with the address above. Set Method to <strong>POST</strong>. Under Headers add one row. Left box: <code>Authorization</code>, with no colon or space. Right box: the word <code>Bearer</code>, one space, then your token (“Copy header value” above copies all of it). Set Request Body to <strong>Form</strong>, add a File field named <code>photo</code> (the image) and, if you used it, a Text field named <code>note</code> (the input).
+            Add <strong>Resize Image</strong>. Set it to <strong>Longest Edge</strong> and <strong>1600</strong>. Full-size photos can be too big to send.
           </li>
           <li>
-            If it says “The network connection was lost”, check the left Headers box first: a colon, a space or the token in that box stops the request before it reaches MacroSnap.
+            Add <strong>Get Contents of URL</strong>. Clear the URL box if something is already in it, then paste this address:
+            <code className="mt-1 block select-all break-all border border-line bg-paper-2 p-2 font-mono text-xs">{endpoint}</code>
+            <Button size="sm" className="mt-1" onClick={() => void copy(endpoint)}>
+              Copy address
+            </Button>
           </li>
           <li>
-            Add <strong>Get Dictionary Value</strong> for <code>message</code>, then <strong>Show Result</strong>. If it shows nothing, the request failed: show the <code>error</code> value instead.
+            Open that action&apos;s extra options (the small arrow, or <strong>Show More</strong>) and set:
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li>
+                <strong>Method:</strong> POST
+              </li>
+              <li>
+                <strong>Headers:</strong> add one row. Left box: <code>Authorization</code>, with no colon or space. Right box: paste the header value from step 1.
+              </li>
+              <li>
+                <strong>Request Body:</strong> Form. Add a field of type <strong>File</strong>. Left box: <code>photo</code>. Right box: choose <strong>Resized Image</strong>.
+              </li>
+            </ul>
+          </li>
+          <li>
+            Add <strong>Get Dictionary Value</strong> and type <code>message</code> as the key.
+          </li>
+          <li>
+            Add <strong>Show Content</strong> (<strong>Show Result</strong> on older iPhones).
+          </li>
+          <li>
+            Tap play to test it, and allow the camera and the connection. After a few seconds you should see “Saved:” and your meal. If you see “Problem:”, it says what to fix.
           </li>
         </ol>
-        <h4 className="mt-3 font-medium">Text-only version</h4>
+        <h4 className="mt-3 font-medium">If it says “The network connection was lost”</h4>
+        <p>Check the left Headers box first. A colon, a space or the token in that box stops the request before it reaches MacroSnap.</p>
+        <h4 className="mt-3 font-medium">Optional: add a note, or skip the photo</h4>
         <p>
-          Skip the photo steps. Use <strong>Ask for Input</strong> (“What did you eat?”) and send only the <code>note</code> field in the Form.
+          Put <strong>Ask for Input</strong> at the top, then add a <strong>Text</strong> field named <code>note</code> to the Form and choose the answer as its value. To log with words only, leave out the two photo steps and the <code>photo</code> field.
         </p>
         <h4 className="mt-3 font-medium">Optional: safe retries</h4>
         <p>
