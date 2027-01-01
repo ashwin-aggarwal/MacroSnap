@@ -37,7 +37,7 @@ Secrets are not printed or saved in this folder. The database password is kept i
 | `CRON_SECRET` | yes | Protects the daily cleanup |
 | `AI_PROVIDER` and that provider's key | yes | `anthropic`, `openai`, `gemini`, `custom` or `ollama` |
 | `AI_KEYS_SECRET` | no | Encrypts API keys saved in Settings (32 characters or more). Without it the service role key is used. Changing whichever is in use means pasting saved keys again |
-| `AI_MODEL` | no | The model for photos of meals and menus. Other jobs use the company's cheapest model |
+| `AI_MODEL` | no | The model for photos of meals, labels and menus. Other jobs use the company's cheapest model |
 | `SUMMARY_PROVIDER`, `SUMMARY_MODEL` | no | Cloud-written summaries; `none` by default |
 | `USDA_FDC_API_KEY` | no | Looks up foods missing from the built-in list |
 | `MCP_ENABLED` | no | `true` lets AI assistants connect with a token |
