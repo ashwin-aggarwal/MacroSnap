@@ -105,6 +105,8 @@ test("a barcode photo finds the product", async ({ page }) => {
 });
 
 test("save a label from the log screen, and straight from Saved", async ({ page }) => {
+  // The pretend AI always reads the same product, so start without it.
+  await resetUserData(await ensureUser());
   await login(page);
   await page.goto("/log");
   await page.getByTestId("log-mode-label").click();
@@ -114,6 +116,7 @@ test("save a label from the log screen, and straight from Saved", async ({ page 
   await expect(dialog.getByText("Check the label")).toBeVisible({ timeout: 60_000 });
   // The save button is on screen without scrolling.
   await expect(dialog.getByTestId("saved-editor-save")).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath("label-editor.png") });
   await dialog.getByLabel("Name", { exact: true }).fill("Label from log");
   await dialog.getByTestId("saved-editor-save").click();
   await expect(page.getByRole("status").filter({ hasText: "Label from log" })).toBeVisible();
