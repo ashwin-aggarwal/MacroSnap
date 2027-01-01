@@ -1,4 +1,5 @@
 // Renders the MacroSnap app icons (an egg that is also a camera). Run: npm run icons
+// After changing the artwork, raise the ?v= number in public/manifest.webmanifest: Chrome only updates installed apps when the icon address changes.
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
