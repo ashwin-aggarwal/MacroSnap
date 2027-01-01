@@ -60,6 +60,9 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
   const [foods, setFoods] = useState<PickableFood[]>(savedFoods);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [adding, setAdding] = useState(false);
+  /** Label photos being saved to the library instead of logged as a meal. */
+  const [savingLabel, setSavingLabel] = useState<File[] | null>(null);
+  const [savedLabel, setSavedLabel] = useState<string | null>(null);
   const runs = useRef(0);
   const inFlight = useRef(false);
   const urls = useRef(new Set<string>());
@@ -75,6 +78,7 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
 
   const addFiles = useCallback(async (files: File[]) => {
     setPreparing(true);
+    setSavedLabel(null);
     setProblem(null);
     setMode((m) => (m === "text" ? "photo" : m));
     try {
@@ -217,9 +221,20 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
             ))}
           </div>
 
-          {mode === "label" && <Annotation>Photograph the nutrition facts label so the numbers are readable. In the note, you can say how many servings you ate.</Annotation>}
+          {mode === "label" && <Annotation>Photograph the nutrition facts label so the numbers are readable. Then save it for later, or log it as something you just ate.</Annotation>}
 
           {mode !== "text" && <PhotoPicker mode={mode} photos={photos} preparing={preparing} onAdd={addFiles} onRemove={removePhoto} />}
+
+          {mode === "label" && photos.length > 0 && (
+            <Button variant="primary" className="w-full !min-h-12 !text-base" data-testid="log-save-label" disabled={preparing} onClick={() => setSavingLabel(photos.map((p) => p.file))}>
+              Save to my labels
+            </Button>
+          )}
+          {savedLabel && (
+            <p role="status" className="font-serif">
+              <strong>{savedLabel}</strong> is in your foods. <Link href="/saved" className="underline">See it in Saved</Link>
+            </p>
+          )}
 
           <StaplePicker foods={foods} picked={picked} onChange={setPicked} onAdd={() => setAdding(true)} />
 
@@ -283,10 +298,25 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
             )}
           </div>
 
-          <Button type="submit" variant="primary" className="w-full !min-h-12 !text-base" data-testid="log-submit" disabled={preparing}>
-            {staplesOnly ? (review ? "Review" : "Save without AI") : review ? "Estimate and review" : "Estimate and save"}
+          <Button type="submit" variant={mode === "label" && photos.length > 0 ? "default" : "primary"} className="w-full !min-h-12 !text-base" data-testid="log-submit" disabled={preparing}>
+            {mode === "label" && photos.length > 0 ? "I ate this: log it as a meal" : staplesOnly ? (review ? "Review" : "Save without AI") : review ? "Estimate and review" : "Estimate and save"}
           </Button>
         </form>
+      )}
+
+      {savingLabel && (
+        <AddFood
+          labelPhotos={savingLabel}
+          onClose={() => setSavingLabel(null)}
+          onSaved={(food) => {
+            setSavingLabel(null);
+            setSavedLabel(food.name);
+            photos.forEach((p) => URL.revokeObjectURL(p.url));
+            setPhotos([]);
+            setProblem(null);
+            setFoods((list) => [toPickable(food), ...list.filter((f) => f.id !== food.id)]);
+          }}
+        />
       )}
 
       {adding && (

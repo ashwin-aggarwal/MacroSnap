@@ -87,14 +87,14 @@ export async function ownProvider(ctx: Ctx, model?: string): Promise<AiProvider 
   return buildProvider(provider, model ?? (offersModel(provider, data.model) ? data.model : DEFAULT_MODELS[provider]), key);
 }
 
-/** The AI for photos of meals and menus, where the model has to judge: the one the person chose. */
+/** The AI for photos of meals, labels and menus, where a wrong reading costs the most: the one the person chose. */
 export async function visionProviderFor(ctx: Ctx): Promise<AiProvider> {
   return (await ownProvider(ctx)) ?? getVisionProvider();
 }
 
 /**
  * The AI for jobs that mostly copy or follow instructions: typed meals,
- * corrections, labels, PDFs, web lookups and the layout chat. Always the same
+ * corrections, PDFs, web lookups and the layout chat. Always the same
  * company's cheapest model, so choosing a frontier model stays affordable.
  */
 export async function simpleProviderFor(ctx: Ctx): Promise<AiProvider> {

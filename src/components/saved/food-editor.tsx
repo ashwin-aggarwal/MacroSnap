@@ -31,8 +31,6 @@ export function FoodEditor({ start, onClose, onSaved }: { start: EditorStart; on
   const set = <K extends keyof FoodDraft>(key: K, value: FoodDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const scanned = start.warnings !== undefined;
   const othersKnown = EDIT_OTHERS.filter((k) => typeof draft.nutrients[k]?.value === "number").length;
-  // Fixed at opening, so clearing a field does not fold the section away mid-edit.
-  const [showOthers] = useState(scanned && othersKnown > 0);
   const ai = hasAiValues(draft);
 
   async function save(e: FormEvent) {
@@ -108,7 +106,7 @@ export function FoodEditor({ start, onClose, onSaved }: { start: EditorStart; on
           <fieldset className="space-y-2">
             <legend className="caps">Per serving (leave blank if unknown)</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{EDIT_MACROS.map(field)}</div>
-            <details open={showOthers}>
+            <details>
               <summary className="min-h-11 cursor-pointer py-3 font-sans text-sm text-ink-2">Vitamins, minerals and more ({othersKnown} known)</summary>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{EDIT_OTHERS.map(field)}</div>
             </details>
@@ -178,7 +176,8 @@ export function FoodEditor({ start, onClose, onSaved }: { start: EditorStart; on
             {error}
           </p>
         )}
-        <div className="flex justify-end gap-2">
+        {/* Stays in view, so saving never means scrolling past every field. */}
+        <div className="sticky bottom-0 -mx-4 flex justify-end gap-2 border-t border-line-soft bg-paper px-4 py-3 sm:-mx-5 sm:px-5">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" data-testid="saved-editor-save" disabled={saving}>
             {saving ? "Saving…" : scanned ? "Looks right, save" : "Save"}

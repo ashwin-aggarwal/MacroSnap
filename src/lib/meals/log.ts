@@ -266,7 +266,7 @@ export async function logMeal(ctx: UserContext, req: LogRequest): Promise<LogRes
   await recordLookups(ctx.admin, ctx.userId, "ingredient", resolved.ingredients.map((i) => i.lookup));
   if (!vision) await recordLookups(ctx.admin, ctx.userId, "meal_without_ai", ["library"]);
   if (!resolved.isFood && resolved.ingredients.length === 0 && !req.context?.trim()) {
-    throw new HttpError(422, "That photo does not look like food. Add a note describing the meal if it is.", "not_food");
+    throw new HttpError(422, "That photo does not look like food. If it is a nutrition label, open Saved and tap Save a label. If it is a meal, add a note describing it.", "not_food");
   }
 
   if (req.review) {
@@ -428,7 +428,8 @@ export interface LabelScan {
 /** Read a package label into a draft. Nothing is saved to the library until the person confirms it. */
 export async function scanLabel(ctx: UserContext, photos: Buffer[]): Promise<LabelScan> {
   if (photos.length === 0) throw new HttpError(400, "Add a photo of the label.", "empty");
-  const provider = await simpleProviderFor(ctx);
+  // Read once and reused every time after, so a wrong digit matters more than the cost.
+  const provider = await visionProviderFor(ctx);
   const limits = await checkInferenceLimits(ctx.db, ctx.userId, ctx.timeZone);
   if (!limits.allowed && provider.id !== "mock") throw new HttpError(429, limits.reason ?? "AI request limit reached", "limit_reached");
   const { ids, images } = await storePhotos(ctx, photos);
