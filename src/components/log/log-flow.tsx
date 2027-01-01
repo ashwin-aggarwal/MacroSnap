@@ -226,9 +226,12 @@ export function LogFlow({ reviewDefault, showCalories, enabledNutrients, timeZon
           {mode !== "text" && <PhotoPicker mode={mode} photos={photos} preparing={preparing} onAdd={addFiles} onRemove={removePhoto} />}
 
           {mode === "label" && photos.length > 0 && (
-            <Button variant="primary" className="w-full !min-h-12 !text-base" data-testid="log-save-label" disabled={preparing} onClick={() => setSavingLabel(photos.map((p) => p.file))}>
-              Save to my labels
-            </Button>
+            <div className="space-y-1">
+              <Button variant="primary" className="w-full !min-h-12 !text-base" data-testid="log-save-label" disabled={preparing} onClick={() => setSavingLabel(photos.map((p) => p.file))}>
+                Save to my labels
+              </Button>
+              <p className="annotation">This keeps the numbers without adding a meal. Just ate it? Use the button at the bottom instead.</p>
+            </div>
           )}
           {savedLabel && (
             <p role="status" className="font-serif">
