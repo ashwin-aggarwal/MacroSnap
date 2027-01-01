@@ -29,6 +29,10 @@ If you run this app for other people:
 
 The app icon is drawn by `scripts/generate-icons.mjs` in this repository.
 
+## Photos in the README
+
+Both are free to use under [CC0](https://creativecommons.org/publicdomain/zero/1.0/), from Wikimedia Commons: [the chicken plate](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B0%D0%BA%D0%B5%D0%B4%D0%BE%D0%BD%D1%81%D0%BA%D0%B8_%D0%BE%D0%B1%D1%80%D0%BE%D0%BA_%D0%BE%D0%B4_%D0%BF%D0%B8%D0%BB%D0%B5%D1%88%D0%BA%D0%B8_%D1%81%D1%82%D0%B5%D0%BA_%D1%81%D0%BE_%D0%B1%D0%B5%D1%88%D0%B0%D0%BC%D0%B5%D0%BB_%D0%BF%D1%80%D0%B5%D0%BB%D0%B8%D0%B2.jpg) by Делфина and [the breakfast bowl](https://commons.wikimedia.org/wiki/File:Fruity_breakfast_(Unsplash).jpg) by Nirzar Pangarkar.
+
 ## Libraries
 
 npm packages are installed from the registry and are not stored here. Each keeps its own license. Image handling installs some LGPL-3.0 components (`libvips` through `sharp`, and `libheif-js` through `heic-convert`).

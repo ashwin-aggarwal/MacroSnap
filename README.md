@@ -15,8 +15,10 @@ It runs as your own private website that you can add to your phone like an app. 
 
 | Look back | Spot patterns | Save your regulars |
 |---|---|---|
-| <img src="docs/readme/4-month.png" width="240" alt="A month of meals on a calendar"> | <img src="docs/readme/5-insights.png" width="240" alt="Charts and answers about eating habits"> | <img src="docs/readme/6-saved.png" width="240" alt="Saved foods"> |
-| See a whole month at once. | Ask things like "What do I eat most?" | Photograph a nutrition label once and reuse it. |
+| <img src="docs/readme/4-month.png" width="240" alt="A month of meals on a calendar"> | <img src="docs/readme/5-insights.png" width="240" alt="A protein chart against a daily target"> | <img src="docs/readme/6-saved.png" width="240" alt="Saved foods"> |
+| See a whole month at once. | Watch your goals, and ask things like "What do I eat most?" | Photograph a nutrition label once and reuse it. |
+
+<sub>The meals in these pictures are made-up examples.</sub>
 
 ## Good to know
 
