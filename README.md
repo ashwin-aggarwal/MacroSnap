@@ -1,42 +1,33 @@
+<p align="center"><img src="public/icons/icon-192.png" width="96" alt="MacroSnap icon: a fried egg that is also a camera"></p>
+
 # MacroSnap
 
-A private food notebook for one person. Photograph or describe a meal, get an estimate of its nutrition, and look for patterns in what you eat. It runs as a website you can add to your iPhone home screen.
+A food journal that fills itself in. Take a photo of your meal, and it works out the calories, protein, carbs and fat.
 
-Nutrition values are estimates, not medical advice.
+It runs as your own private website that you can add to your phone like an app. Your meals stay in your own account.
 
-## Run it on this computer
+## How it works
 
-You need Node.js 20 or newer and Docker Desktop.
+| 1. Snap your meal | 2. Check it | 3. See your day |
+|---|---|---|
+| <img src="docs/readme/1-snap.png" width="240" alt="Choosing a photo of a meal"> | <img src="docs/readme/2-check.png" width="240" alt="Checking the foods and amounts it found"> | <img src="docs/readme/3-journal.png" width="240" alt="A day of meals with photos and totals"> |
+| Take a photo, or just type what you ate. | Fix anything that looks off, then save. | Every meal, with your totals for the day. |
 
-```bash
-npm install
-npm run setup        # checks the tools, starts the local database, creates your account
-npm run dev:local    # then open http://localhost:3000
-```
+| Look back | Spot patterns | Save your regulars |
+|---|---|---|
+| <img src="docs/readme/4-month.png" width="240" alt="A month of meals on a calendar"> | <img src="docs/readme/5-insights.png" width="240" alt="Charts and answers about eating habits"> | <img src="docs/readme/6-saved.png" width="240" alt="Saved foods"> |
+| See a whole month at once. | Ask things like "What do I eat most?" | Photograph a nutrition label once and reuse it. |
 
-Local runs use a pretend AI unless you choose a provider, so photo results are samples.
+## Good to know
 
-## Put it online
+- **The numbers are estimates.** Photos can't show hidden oil or exact weights. This isn't medical advice.
+- **You bring your own AI key** from Anthropic (Claude), OpenAI or Google. A photo costs from under 1¢ to about 5¢, depending on the model, and the app has a monthly spending limit.
+- **Your data is yours.** It lives in your own database. Only what the AI needs, like your photos and notes, goes to the AI company you choose, and barcode numbers go to Open Food Facts.
 
-```bash
-npm run deploy
-```
+## Get your own copy
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Follow the **[step-by-step setup guide](docs/SETUP.md)**. You don't need to know how to code, but you will copy and paste a few lines. It has only been tested on a Mac.
 
-## Checks
+## More
 
-| Command | What it checks |
-|---|---|
-| `npm run typecheck` and `npm run lint` | Code correctness and style |
-| `npm test` | Calculations, matching, security helpers |
-| `npm run test:integration` | Database rules, privacy between accounts, caching (needs the local database) |
-| `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` | The real app in phone and desktop browsers (needs the local database) |
-
-## Where things are
-
-- `src/app`: pages and API routes
-- `src/lib`: nutrition maths, AI providers, food database, insights
-- `supabase/migrations`: database tables and access rules
-- `scripts`: setup, deploy, demo data
-- `docs`: [deployment](docs/DEPLOYMENT.md), [feature audit](docs/AUDIT.md), [food data](docs/nutrition-dataset.md), [research](docs/research-notes.md)
+[Credits](CREDITS.md) · [MIT License](LICENSE) · [Report a problem](https://github.com/ashwin-aggarwal/MacroSnap/issues)
