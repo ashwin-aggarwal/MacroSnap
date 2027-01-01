@@ -27,6 +27,7 @@ export default defineConfig({
     ? undefined
     : {
         command: "node scripts/with-local-env.mjs npx next dev -p 3000",
+        env: { MCP_ENABLED: "true" },
         url: "http://localhost:3000/api/health",
         reuseExistingServer: true,
         timeout: 120_000,

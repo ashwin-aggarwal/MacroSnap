@@ -109,6 +109,7 @@ test("API rejects unauthenticated access", async ({ request }) => {
   expect(res.status()).toBe(401);
   const sc = await request.post("/api/shortcut/log", { multipart: { note: "x" } });
   expect(sc.status()).toBe(401);
+  expect(((await sc.json()) as { message: string }).message).toContain("No token arrived");
 });
 
 test("shortcut token logs a meal", async ({ page, request }) => {
@@ -235,12 +236,12 @@ test("onboarding walks through every step", async ({ page }, info) => {
   await login(page);
   await expect(page).toHaveURL(/onboarding/);
   for (const title of ["Where and who", "What to keep an eye on", "Your dashboard"]) {
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   }
   await page.getByRole("radio", { name: /Food journal/ }).check();
   for (const title of ["Summaries", "Before saving", "Ready to go"]) {
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   }
   await expect(page.getByTestId("onboarding-ready")).toContainText("Demo mode");
