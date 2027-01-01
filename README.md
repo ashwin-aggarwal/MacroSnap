@@ -30,6 +30,8 @@ It runs as your own private website that you can add to your phone like an app. 
 
 Follow the **[step-by-step setup guide](docs/SETUP.md)**. You don't need to know how to code, but you will copy and paste a few lines. It has only been tested on a Mac.
 
+On an iPhone, you can also log a meal with one tap from your Home Screen: see the **[iPhone Shortcut guide](docs/IPHONE-SHORTCUT.md)**.
+
 ## More
 
 [Credits](CREDITS.md) · [MIT License](LICENSE) · [Report a problem](https://github.com/ashwin-aggarwal/MacroSnap/issues)

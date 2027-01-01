@@ -79,7 +79,7 @@ At the end you should see ✓ checks and `MacroSnap is live:` followed by your w
 - **iPhone:** open your address in Safari, sign in, tap Share, then **Add to Home Screen**.
 - **Android:** open it in Chrome, sign in, open the ⋮ menu, then **Install app** or **Add to Home screen**.
 
-For an iPhone Shortcut, open Settings in the app, then **iPhone Shortcut**.
+To log a meal with one tap on an iPhone, follow the **[iPhone Shortcut guide](IPHONE-SHORTCUT.md)**.
 
 ## Common problems
 

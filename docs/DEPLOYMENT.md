@@ -24,7 +24,7 @@ Secrets are not printed or saved in this folder. The database password is kept i
 
 1. Open the address in Safari and sign in.
 2. Tap Share, then Add to Home Screen.
-3. For the Shortcut, open Settings, then iPhone Shortcut, create a token and follow the steps there.
+3. For the Shortcut, open Settings, then iPhone Shortcut, create a token and follow the steps there. The [iPhone Shortcut guide](IPHONE-SHORTCUT.md) has more detail.
 
 ## Settings
 
